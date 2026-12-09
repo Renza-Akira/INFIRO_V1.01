@@ -1,0 +1,57 @@
+/* INFIRO Play Store — NEUMORPHISM (palet sama dengan GameTab: --nb/--nl/--nd/--nt/--ns/--na). Semua selektor di bawah .ip. */
+#win:has(.ip){background:#e4e9f4;color:#27304f;border-color:#ffffffaa;backdrop-filter:none}
+#win:has(.ip) .wh button{background:#e4e9f4;color:#27304f;border:0;box-shadow:4px 4px 8px #bcc4d9,-4px -4px 8px #fff}
+.ip{--nb:#e4e9f4;--nl:#fff;--nd:#bcc4d9;--nt:#27304f;--ns:#6b7694;--na:#6d5dfc;--ok:#1f9d6b;--bad:#e5484d;--warn:#d98a1c;
+ --up:8px 8px 16px var(--nd),-8px -8px 16px var(--nl);--upS:5px 5px 10px var(--nd),-5px -5px 10px var(--nl);--dn:inset 5px 5px 10px var(--nd),inset -5px -5px 10px var(--nl);--dnS:inset 3px 3px 6px var(--nd),inset -3px -3px 6px var(--nl);
+ min-height:100%;box-sizing:border-box;padding:18px;background:var(--nb);color:var(--nt);font-size:14px}
+.ip *{box-sizing:border-box}.ip h2,.ip h3,.ip h4{margin:12px 0 8px;color:var(--nt)}.ip p{margin:6px 0}.ip .mut,.ip small.mut{color:var(--ns)}
+.ip code{background:var(--nb);box-shadow:var(--dnS);padding:2px 8px;border-radius:8px;color:var(--na);font-size:12.5px}
+.ip-head,.ip-bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.ip-bar b{flex:1;display:flex;gap:8px;align-items:center}
+.ip-logo{font-size:21px;font-weight:800;letter-spacing:.3px}.ip-logo span{color:var(--na)}
+/* input = cekung */
+.ip input:not([type=radio]):not([type=file]):not([type=checkbox]),.ip select,.ip textarea{width:100%;border:0;outline:0;background:var(--nb);color:var(--nt);border-radius:14px;padding:12px 14px;font:inherit;box-shadow:var(--dn)}
+.ip input::placeholder,.ip textarea::placeholder{color:#9aa3bd}.ip-head input{flex:1;min-width:150px;width:auto;border-radius:30px;padding:12px 20px}
+.ip textarea{min-height:76px;resize:vertical}.ip input[type=file]{width:100%;color:var(--ns);padding:10px 12px;border-radius:14px;background:var(--nb);box-shadow:var(--dn)}
+.ip input[type=file]::file-selector-button{border:0;border-radius:10px;background:var(--nb);color:var(--na);font-weight:700;padding:7px 12px;margin-right:10px;box-shadow:var(--upS);cursor:pointer}
+.ip input[type=radio]{accent-color:var(--na)}
+/* tombol = timbul, ditekan = cekung */
+.ip-btn{border:0;background:var(--nb);color:var(--na);border-radius:14px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;display:inline-flex;gap:7px;align-items:center;box-shadow:var(--upS);transition:box-shadow .15s,transform .15s}
+.ip-btn:hover{transform:translateY(-1px)}.ip-btn:active{box-shadow:var(--dnS);transform:none}
+.ip-btn.pri{background:linear-gradient(145deg,#7f70ff,#5b4cf0);color:#fff;box-shadow:6px 6px 12px var(--nd),-6px -6px 12px var(--nl)}.ip-btn.pri:active{box-shadow:inset 3px 3px 6px #4a3dc4,inset -3px -3px 6px #8d80ff}
+.ip-btn.ok{color:var(--ok)}.ip-btn.bad{color:var(--bad)}.ip-btn.ghost{color:var(--ns)}.ip-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:var(--dnS);transform:none}
+.ip-btn.db{color:#0e7490}.ip-db{width:20px;height:20px}
+.ip-back{background:none;border:0;color:var(--na);font:inherit;font-weight:700;cursor:pointer;padding:6px 2px}
+/* chip */
+.ip-chips{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}.ip-chips button{background:var(--nb);border:0;color:var(--ns);border-radius:999px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer;box-shadow:var(--upS)}
+.ip-chips button.on{color:var(--na);box-shadow:var(--dnS)}
+/* kartu */
+.ip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:22px}
+.ip-card{background:var(--nb);border:0;border-radius:24px;padding:14px;color:var(--nt);text-align:left;display:flex;flex-direction:column;gap:5px;cursor:pointer;font:inherit;box-shadow:var(--up);transition:box-shadow .18s,transform .18s}
+.ip-card:hover{transform:translateY(-3px)}.ip-card:active{box-shadow:var(--dn);transform:none}.ip-card small{color:var(--ns)}.ip-card b{font-size:15px}
+.ip-ico{display:block;width:100%;aspect-ratio:1;border-radius:24%;overflow:hidden;background:var(--nb);padding:7px;box-shadow:var(--dn)}.ip-ico svg,.ip-ico img{width:100%;height:100%;object-fit:cover;display:block;border-radius:20%}
+.ip-det{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}.ip-det .ip-ico{width:124px;flex:none}.ip-dt{flex:1;min-width:230px}.ip-dt h2{margin-top:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ip-acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.ip-r{color:var(--warn);font-weight:800}.ip-r small{color:var(--ns);font-weight:400}.ip-r.mut{color:var(--ns);font-weight:400;font-size:12px}
+.ip-b{font-style:normal;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;margin-right:5px;background:var(--nb);color:var(--ns);box-shadow:var(--dnS)}.ip-b.php{color:var(--na)}.ip-b.html{color:#0e7490}.ip-b.bad{color:var(--bad)}.ip-b.wait{color:var(--warn)}
+/* peringatan */
+.ip-alert{display:flex;gap:14px;align-items:center;background:var(--nb);border-radius:18px;padding:14px 16px;margin:0 0 18px;box-shadow:var(--dn)}.ip-alert a{color:var(--na);cursor:pointer;font-weight:700;text-decoration:underline}.ip-alert svg{flex:none;color:var(--na)}
+.ip-alert.red{margin:18px 0;color:#9b1c22;box-shadow:var(--dn),inset 0 0 0 2px #e5484d55}.ip-alert.red svg{color:var(--bad);width:38px;height:38px}
+.ip-adm{background:var(--nb);border-radius:16px;padding:12px 14px;margin:14px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:var(--dn)}
+.ip-sum{display:flex;gap:14px;align-items:baseline}.ip-sum b{font-size:36px}.ip-st{color:var(--warn);letter-spacing:2px}
+.ip-rf{display:grid;gap:12px;margin:12px 0}.ip-pick button{background:none;border:0;font-size:32px;color:#c3cadc;cursor:pointer;transition:transform .12s}.ip-pick button:hover{transform:scale(1.15)}.ip-pick button.on{color:var(--warn);text-shadow:0 2px 6px #d98a1c55}
+.ip-rv{background:var(--nb);border-radius:18px;padding:12px 16px;margin:12px 0;box-shadow:var(--upS)}
+/* form */
+.ip-form{display:grid;gap:16px;max-width:580px}.ip-form label{display:grid;gap:7px;color:var(--ns);font-weight:600}
+.ip-ver{border:0;border-radius:18px;display:grid;gap:10px;padding:14px 16px;box-shadow:var(--dn);margin:0}.ip-ver legend{color:var(--ns);font-weight:700;padding:0 6px}.ip-ver label{display:flex;gap:10px;color:var(--nt);align-items:center;font-weight:500}
+.ip-note{display:flex;gap:12px;align-items:center;background:var(--nb);border-radius:16px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--dn)}.ip-note svg{flex:none;width:30px;height:30px;color:#0e7490}
+.ip-prog{height:12px;background:var(--nb);border-radius:99px;overflow:hidden;min-width:170px;box-shadow:var(--dnS)}.ip-prog i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7f70ff,#22b8cf);transition:width .1s}
+.ip-fr{width:100%;height:calc(100vh - 230px);min-height:360px;border:0;border-radius:20px;background:#fff;box-shadow:var(--dn)}
+.ip-login{max-width:400px;margin:26px auto;display:grid;gap:16px;text-align:center;background:var(--nb);border-radius:28px;padding:28px;box-shadow:var(--up)}.ip-login>svg{width:70px;height:70px;margin:0 auto;color:#0e7490;padding:14px;border-radius:50%;box-shadow:var(--up)}.ip-login label{text-align:left;display:grid;gap:7px;color:var(--ns);font-weight:600}
+.ip-live{display:inline-flex;gap:7px;align-items:center;color:var(--ok);font-weight:800;font-size:12px}.ip-live i{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px #1f9d6b33;animation:ipp 1.4s infinite}@keyframes ipp{50%{opacity:.3}}
+.ip-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:18px;margin-bottom:20px}.ip-stat{background:var(--nb);border-radius:20px;padding:14px 16px;box-shadow:var(--up)}.ip-stat small{color:var(--ns)}.ip-stat b{display:block;font-size:27px}.ip-stat.live b{color:var(--ok)}.ip-stat.bad b{color:var(--bad)}
+.ip-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px}.ip-box{background:var(--nb);border-radius:22px;padding:14px 18px;box-shadow:var(--up)}
+.ip-tw{overflow-x:auto;border-radius:16px;box-shadow:var(--dn);padding:6px 10px;background:var(--nb)}.ip table{border-collapse:collapse;width:100%;font-size:13px}.ip th,.ip td{text-align:left;padding:8px 10px;border-bottom:1px solid #cdd3e4;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}.ip tr:last-child td{border-bottom:0}.ip th{color:var(--ns);font-weight:700}
+.ip-tb{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--nb);border:0;border-radius:16px;color:var(--nt);padding:12px 16px;margin:12px 0;font:inherit;cursor:pointer;box-shadow:var(--upS)}.ip-tb:active{box-shadow:var(--dnS)}.ip-tb small{margin-left:auto;color:var(--ns)}.ip-tb svg{color:#0e7490}
+#ipsql{font-family:ui-monospace,Consolas,monospace;margin:8px 0}.ip-pg{margin-top:14px;display:flex;gap:12px;align-items:center}.ip-off{text-align:center;padding:40px}
+/* ikon di launcher */
+#icons .ip-lic{position:relative;overflow:hidden}#icons .ip-lic svg,#icons .ip-lic img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}.ip-dot{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:#e5484d;border:2px solid #fff}
+.ip-pre{background:var(--nb);box-shadow:var(--dn);border-radius:14px;padding:12px 14px;overflow-x:auto;font-size:12.5px;color:var(--nt);white-space:pre}

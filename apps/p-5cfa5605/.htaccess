@@ -1,0 +1,58 @@
+Options -Indexes -ExecCGI
+<FilesMatch "^\.|\.(sql|log|bak|md)$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_php.c>
+  php_value open_basedir "C:/xampp/htdocs/gametab-os/apps/p-5cfa5605/;C:/xampp/htdocs/gametab-os/apps/_sess/p-5cfa5605/"
+  php_value auto_prepend_file "C:/xampp/htdocs/gametab-os/apps/p-5cfa5605/.infiro_env.php"
+  php_value session.name "IFAa8d4c7b542"
+  php_value session.save_path "C:/xampp/htdocs/gametab-os/apps/_sess/p-5cfa5605"
+  php_value log_errors "1"
+  php_value error_log "C:/xampp/htdocs/gametab-os/apps/_sess/p-5cfa5605/php-error.log"
+  php_value upload_max_filesize "5M"
+  php_value post_max_size "8M"
+  php_value max_execution_time "20"
+  php_value memory_limit "64M"
+  php_value display_errors "0"
+  php_value allow_url_include "0"
+  php_value mysqli.default_host "127.0.0.1"
+  php_value mysqli.default_user "ifa_34"
+  php_value mysqli.default_pw "2819db16f3f873a974cb029c"
+  php_value mysqli.default_port "3307"
+</IfModule>
+<IfModule mod_php7.c>
+  php_value open_basedir "C:/xampp/htdocs/gametab-os/apps/p-5cfa5605/;C:/xampp/htdocs/gametab-os/apps/_sess/p-5cfa5605/"
+  php_value auto_prepend_file "C:/xampp/htdocs/gametab-os/apps/p-5cfa5605/.infiro_env.php"
+  php_value session.name "IFAa8d4c7b542"
+  php_value session.save_path "C:/xampp/htdocs/gametab-os/apps/_sess/p-5cfa5605"
+  php_value log_errors "1"
+  php_value error_log "C:/xampp/htdocs/gametab-os/apps/_sess/p-5cfa5605/php-error.log"
+  php_value upload_max_filesize "5M"
+  php_value post_max_size "8M"
+  php_value max_execution_time "20"
+  php_value memory_limit "64M"
+  php_value display_errors "0"
+  php_value allow_url_include "0"
+  php_value mysqli.default_host "127.0.0.1"
+  php_value mysqli.default_user "ifa_34"
+  php_value mysqli.default_pw "2819db16f3f873a974cb029c"
+  php_value mysqli.default_port "3307"
+</IfModule>
+<IfModule mod_php8.c>
+  php_value open_basedir "C:/xampp/htdocs/gametab-os/apps/p-5cfa5605/;C:/xampp/htdocs/gametab-os/apps/_sess/p-5cfa5605/"
+  php_value auto_prepend_file "C:/xampp/htdocs/gametab-os/apps/p-5cfa5605/.infiro_env.php"
+  php_value session.name "IFAa8d4c7b542"
+  php_value session.save_path "C:/xampp/htdocs/gametab-os/apps/_sess/p-5cfa5605"
+  php_value log_errors "1"
+  php_value error_log "C:/xampp/htdocs/gametab-os/apps/_sess/p-5cfa5605/php-error.log"
+  php_value upload_max_filesize "5M"
+  php_value post_max_size "8M"
+  php_value max_execution_time "20"
+  php_value memory_limit "64M"
+  php_value display_errors "0"
+  php_value allow_url_include "0"
+  php_value mysqli.default_host "127.0.0.1"
+  php_value mysqli.default_user "ifa_34"
+  php_value mysqli.default_pw "2819db16f3f873a974cb029c"
+  php_value mysqli.default_port "3307"
+</IfModule>

@@ -1,0 +1,10 @@
+body{margin:0;background:#0b1020;color:#e8ecff;font:14px system-ui,sans-serif;text-align:center}
+.bar{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px}.bar span{font-size:12px}
+button{padding:7px 12px;border-radius:10px;border:1px solid #4b5a8f;background:#1b2447;color:#fff}
+#cv{width:min(100%,480px);image-rendering:pixelated;border-radius:8px;border:2px solid #34508f}
+.dp{display:grid;justify-items:center;gap:4px;margin:6px}.dp div{display:flex;gap:16px}.dp button{min-width:64px;height:44px}
+#msg{min-height:1.4em}.bad{color:#ff8fa3}.ok{color:#5be39a}
+
+/* layar penuh tanpa scroll; kontrol sentuh hanya di perangkat sentuh */
+html,body{height:100%;overflow:hidden}body{display:flex;flex-direction:column;align-items:center}#cv{max-width:none!important;flex:none}.bar{flex:none}#msg{flex:none;min-height:1.3em;margin:4px 8px;font-size:13px;line-height:1.3}
+.dp{display:none}@media(hover:none),(pointer:coarse){.dp{display:grid}}body.touch .dp{display:grid}

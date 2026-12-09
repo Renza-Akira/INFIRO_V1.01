@@ -1,0 +1,22 @@
+USE gametab_os;
+CREATE TABLE IF NOT EXISTS game_projects(
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ user_id INT UNSIGNED NOT NULL,
+ project_name VARCHAR(60) NOT NULL,
+ description VARCHAR(255) NOT NULL DEFAULT '',
+ status ENUM('planning','development','released') NOT NULL DEFAULT 'planning',
+ dev_notes TEXT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ INDEX(user_id,updated_at),
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS game_project_versions(
+ id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ project_id INT UNSIGNED NOT NULL,
+ version_number VARCHAR(20) NOT NULL,
+ notes VARCHAR(1000) NOT NULL DEFAULT '',
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY uq_ver(project_id,version_number),
+ FOREIGN KEY(project_id) REFERENCES game_projects(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

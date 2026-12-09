@@ -1,0 +1,7 @@
+[04-Dec-2026 08:05:00 Europe/Berlin] [ChatCuy] SQLSTATE[42S02]: Base table or view not found: 1146 Table 'if25c_app_34.chatcuy_accounts' doesn't exist @ C:\xampp\htdocs\gametab-os\apps\p-5cfa5605\api\auth.php:60
+[04-Dec-2026 08:05:37 Europe/Berlin] [ChatCuy] SQLSTATE[42S02]: Base table or view not found: 1146 Table 'if25c_app_34.chatcuy_accounts' doesn't exist @ C:\xampp\htdocs\gametab-os\apps\p-5cfa5605\api\auth.php:60
+[04-Dec-2026 08:11:16 Europe/Berlin] [ChatCuy] SQLSTATE[42S02]: Base table or view not found: 1146 Table 'if25c_app_34.chatcuy_accounts' doesn't exist @ C:\xampp\htdocs\gametab-os\apps\p-5cfa5605\api\auth.php:60
+[04-Dec-2026 08:12:10 Europe/Berlin] [ChatCuy] SQLSTATE[42S02]: Base table or view not found: 1146 Table 'if25c_app_34.chatcuy_accounts' doesn't exist @ C:\xampp\htdocs\gametab-os\apps\p-5cfa5605\api\auth.php:35
+[04-Dec-2026 08:12:11 Europe/Berlin] [ChatCuy] SQLSTATE[42S02]: Base table or view not found: 1146 Table 'if25c_app_34.chatcuy_accounts' doesn't exist @ C:\xampp\htdocs\gametab-os\apps\p-5cfa5605\api\auth.php:35
+[04-Dec-2026 08:12:12 Europe/Berlin] [ChatCuy] SQLSTATE[42S02]: Base table or view not found: 1146 Table 'if25c_app_34.chatcuy_accounts' doesn't exist @ C:\xampp\htdocs\gametab-os\apps\p-5cfa5605\api\auth.php:35
+[04-Dec-2026 08:12:12 Europe/Berlin] [ChatCuy] SQLSTATE[42S02]: Base table or view not found: 1146 Table 'if25c_app_34.chatcuy_accounts' doesn't exist @ C:\xampp\htdocs\gametab-os\apps\p-5cfa5605\api\auth.php:35
