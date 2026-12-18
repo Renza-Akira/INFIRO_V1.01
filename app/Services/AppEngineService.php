@@ -10,19 +10,29 @@ use PDO;
  */
 final class AppEngineService {
     const BAD_EXT = ['phtml', 'phar', 'pht', 'php3', 'php4', 'php5', 'php7', 'php8', 'phps', 'shtml', 'cgi', 'pl', 'py', 'sh', 'bat', 'cmd', 'exe', 'dll', 'so', 'asp', 'aspx', 'jsp', 'htaccess'];
-    const RT = 2; // versi template runtime; naik => aplikasi lama diperbarui otomatis (bukan dianggap tamper)
+    const RT = 3; // versi template runtime; naik => aplikasi lama diperbarui otomatis (bukan dianggap tamper)
     const KEEP = ['uploads', 'data']; // folder isi pengguna aplikasi: tidak pernah ditimpa saat update
     private array $cfg;
     public function __construct(private CloudRepository $c, private NotificationRepository $notif) {
-        $this->cfg = (is_file($f = __DIR__ . '/../../config/cloud.php') ? (array)require $f : []) + ['require_approval' => true, 'allow_open_root' => false, 'debug' => false, 'app_compat' => false, 'max_zip' => 20971520, 'max_unzipped' => 83886080, 'max_files' => 1500, 'quota' => 157286400];
+        $this->cfg = (is_file($f = __DIR__ . '/../../config/cloud.php') ? (array)require $f : []) + ['require_approval' => true, 'allow_open_root' => false, 'debug' => false, 'app_compat' => false, 'db_mode' => 'own', 'max_zip' => 20971520, 'max_unzipped' => 83886080, 'max_files' => 1500, 'quota' => 157286400];
     }
     public function cfg(string $k) { return $this->cfg[$k]; }
+    /** Mode 'shared' (hosting gratis tanpa CREATE USER): aplikasi PHP memakai database GameTab sendiri, bukan database terpisah. */
+    public function shared(): bool { return ($this->cfg['db_mode'] ?? 'own') === 'shared'; }
+    /** Tabel inti GameTab: tidak boleh disentuh SQL kiriman aplikasi pada mode shared. */
+    const CORE_TABLES = ['achievements','app_audit_logs','app_databases','app_sessions','app_versions','device_locks','device_profiles','device_settings','game_project_versions','game_projects','game_reviews','game_saves','game_shared_storage','game_statistics','games','leaderboard_scores','login_history','notifications','schema_meta','user_achievements','user_events','user_files','user_game_installs','user_game_storage','user_notes','user_settings','users'];
+    /** Kredensial DB efektif: pada mode shared selalu dibaca langsung dari config/database.php (tidak disimpan salinannya). */
+    private function creds(array $i): array {
+        if (!$this->shared()) return $i;
+        $d = require __DIR__ . '/../../config/database.php'; return ['db_name' => $d['name'], 'db_user' => $d['user'], 'db_pass' => $d['pass']] + $i;
+    }
     public function root(): string { $r = realpath(__DIR__ . '/../..') . '/apps'; if (!is_dir($r)) @mkdir($r, 0775, true);
-        foreach (['/.htaccess' => "Options -Indexes\n", '/_sess/.htaccess' => "Require all denied\n", '/_stage/.htaccess' => "Require all denied\n"] as $f => $t) { if (!is_dir(dirname($r . $f))) @mkdir(dirname($r . $f), 0775, true); if (!is_file($r . $f)) file_put_contents($r . $f, $t); }
+        foreach (['/.htaccess' => "<IfModule mod_autoindex.c>\n  IndexIgnore *\n</IfModule>\n", '/_sess/.htaccess' => $this->htTemplate('deny'), '/_stage/.htaccess' => $this->htTemplate('deny')] as $f => $t) { if (!is_dir(dirname($r . $f))) @mkdir(dirname($r . $f), 0775, true); if (!is_file($r . $f)) file_put_contents($r . $f, $t); }
         return $r; }
     public function dir(string $slug): string { return $this->root() . '/' . $slug; }
     /** Akun MySQL root tanpa password = aplikasi PHP bisa menguasai semua database. Tolak mengaktifkan PHP selama ini terjadi. */
     public function rootOpen(): bool {
+        if ($this->shared()) return false; // hosting bersama: akun root tidak dipakai
         $d = require __DIR__ . '/../../config/database.php';
         try { new PDO("mysql:host={$d['host']};port={$d['port']}", 'root', '', [PDO::ATTR_TIMEOUT => 2, PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); return true; } catch (\Throwable $e) { return false; }
     }
@@ -32,7 +42,7 @@ final class AppEngineService {
     public function htTemplate(string $kind): string {
         $deny = "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n  Deny from all\n</IfModule>\n";
         if ($kind === 'deny') return $deny;
-        $t = "Options -Indexes -ExecCGI\n<FilesMatch \"\\.(php[0-9]?|phtml|phar|pl|py|cgi|sh)$\">\n" . preg_replace('/^/m', '  ', $deny) . "</FilesMatch>\n";
+        $t = "<IfModule mod_autoindex.c>\n  IndexIgnore *\n</IfModule>\n<FilesMatch \"\\.(php[0-9]?|phtml|phar|pl|py|cgi|sh)$\">\n" . preg_replace('/^/m', '  ', $deny) . "</FilesMatch>\n";
         foreach (['mod_php.c', 'mod_php7.c', 'mod_php8.c'] as $m) $t .= "<IfModule $m>\n  php_flag engine off\n</IfModule>\n";
         return $t;
     }
@@ -42,7 +52,7 @@ final class AppEngineService {
         if (hash_equals($this->htTemplate('noexec'), $c)) return 'noexec';
         $deny = $noexec = false;
         foreach (preg_split('/\r?\n/', $c) as $l) { $l = trim($l); if ($l === '' || $l[0] === '#') continue;
-            if (preg_match('/^<\/?IfModule\s*[!\w.]*>$/i', $l) || preg_match('/^Options\s+-Indexes$/i', $l)) continue;
+            if (preg_match('/^<\/?IfModule\s*[!\w.]*>$/i', $l) || preg_match('/^(Options\s+-Indexes|IndexIgnore\s+\*)$/i', $l)) continue;
             if (preg_match('/^(Require\s+all\s+denied|Deny\s+from\s+all)$/i', $l)) { $deny = true; continue; }
             if (preg_match('/^php_flag\s+engine\s+off$/i', $l)) { $noexec = true; continue; }
             return null; }
@@ -120,8 +130,9 @@ final class AppEngineService {
     /** Pemindaian statis kode PHP. Menangkap pola yang jelas berbahaya; BUKAN jaminan keamanan (kode terobfuskasi bisa lolos -> tetap perlu tinjauan admin). */
     public function scan(string $dir): void {
         $rules = [
-            '/(?<![>:\w$\\\\])(exec|shell_exec|system|passthru|proc_open|popen|pcntl_\w+|eval|assert|create_function|dl|putenv|symlink|link|chmod|chown|chgrp|posix_\w+|apache_\w+|ftok|set_include_path|ini_restore|phpinfo|highlight_file|show_source|mail)\s*\(/i' => 'fungsi berbahaya',
-            '/[\'"](exec|shell_exec|system|passthru|proc_open|popen|eval|assert)[\'"]/i' => 'nama fungsi berbahaya sebagai string',
+            '/(?<![>:\w$\\\\-])(exec|shell_exec|system|passthru|proc_open|popen|pcntl_\w+|eval|assert|create_function|dl|putenv|symlink|link|chmod|chown|chgrp|posix_\w+|apache_\w+|ftok|set_include_path|ini_restore|phpinfo|highlight_file|show_source|mail)\s*\(/i' => 'fungsi berbahaya',
+            // Nama fungsi berbahaya hanya ditolak bila dipakai sebagai callable / dipindah ke variabel (bukan sekadar teks seperti 'system' pada pengaturan tema)
+            '/(call_user_func(_array)?|forward_static_call(_array)?|array_map|array_filter|array_walk|array_reduce|usort|uasort|uksort|register_shutdown_function|is_callable)\s*\(\s*[\'"](exec|shell_exec|system|passthru|proc_open|popen|eval|assert)[\'"]|\$\w+\s*=\s*[\'"](exec|shell_exec|system|passthru|proc_open|popen|eval|assert)[\'"]\s*;|[\'"](exec|shell_exec|system|passthru|proc_open|popen|eval|assert)[\'"]\s*\)\s*\(/i' => 'nama fungsi berbahaya dipakai sebagai callable',
             '/ini_set\s*\(\s*[\'"](open_basedir|disable_functions|auto_prepend_file|doc_root|user_dir|session\.[a-z_]+)/i' => 'mengubah pengaturan PHP terlarang',
             '/(mysqli_connect|new\s+mysqli|new\s+PDO|mysql_connect)\s*\([^;]*[\'"]root[\'"]|\$(db_?user|user(name)?|dbuser|db_?username)\s*=\s*[\'"]root[\'"]/i' => 'memakai akun MySQL root (gunakan konstanta INFIRO_DB_HOST/NAME/USER/PASS)',
             '/gametab_os|\.htaccess|\.user\.ini|\/etc\/(passwd|shadow)|storage\/games|\.\.\/\.\./i' => 'mengakses sistem/area terlarang',
@@ -137,6 +148,7 @@ final class AppEngineService {
     }
     // ---------------------------------------------------------------- database aplikasi
     private function provision(int $gid): array {
+        if ($this->shared()) { $d = require __DIR__ . '/../../config/database.php'; return ['db_name' => (string)$d['name'], 'db_user' => (string)$d['user'], 'db_pass' => '(shared)']; } // tidak membuat apa pun
         $n = sprintf('%02d', $gid); $name = "if25c_app_$n"; $user = "ifa_$n"; $pass = bin2hex(random_bytes(12)); $db = $this->c->pdo();
         try {
             $db->exec("CREATE DATABASE IF NOT EXISTS `$name` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
@@ -145,24 +157,34 @@ final class AppEngineService {
         return ['db_name' => $name, 'db_user' => $user, 'db_pass' => $pass];
     }
     public function appPdo(array $i): PDO {
-        $d = require __DIR__ . '/../../config/database.php';
+        $d = require __DIR__ . '/../../config/database.php'; $i = $this->creds($i);
         return new PDO("mysql:host={$d['host']};port={$d['port']};dbname={$i['db_name']};charset=utf8mb4", $i['db_user'], $i['db_pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_TIMEOUT => 5]);
+    }
+    /** Mode shared: tolak SQL yang menyentuh tabel inti GameTab atau memakai fitur berbahaya. */
+    private function guardSharedSql(string $st): void {
+        $core = implode('|', self::CORE_TABLES);
+        $bad = preg_match('/^(PREPARE|EXECUTE|CALL|HANDLER|DELIMITER)\b|^CREATE\s+(DEFINER\s*=\s*\S+\s+)?(TRIGGER|PROCEDURE|FUNCTION|EVENT)\b|\b(LOAD\s+DATA|INTO\s+(OUTFILE|DUMPFILE)|LOAD_FILE)\b/i', $st)
+            || preg_match('/\b(?:FROM|JOIN|INTO|TABLE|UPDATE|REFERENCES|EXISTS|ON)\s+`?(?:[\w$]+`?\s*\.\s*`?)?(' . $core . ')`?(?![\w$])/i', $st)
+            || (preg_match('/^(DROP|TRUNCATE|RENAME|ALTER|LOCK)\b/i', $st) && preg_match('/(?<![\w$])(' . $core . ')(?![\w$])/i', $st));
+        if ($bad) throw new ApiException('SQL ditolak pada mode database bersama (menyentuh tabel inti GameTab atau memakai fitur terlarang): ' . mb_substr(preg_replace('/\s+/', ' ', $st), 0, 60), 422);
     }
     private function importSql(array $info, string $sql): void {
         $pdo = $this->appPdo($info); $sql = preg_replace('/^\xEF\xBB\xBF/', '', $sql);
         foreach (preg_split('/;[ \t]*\r?\n/', $sql . "\n") as $st) {
             $st = trim(preg_replace('/^\s*--.*$/m', '', $st)); if ($st === '' || preg_match('/^(CREATE\s+DATABASE|USE|DROP\s+DATABASE|GRANT|SET\s+PASSWORD|CREATE\s+USER)\b/i', $st)) continue;
+            if ($this->shared()) $this->guardSharedSql($st);
             try { $pdo->exec($st); } catch (\Throwable $e) { throw new ApiException('Gagal menjalankan SQL: ' . mb_substr(preg_replace('/\s+/', ' ', $e->getMessage()), 0, 160), 422); }
         }
     }
     private function runSqlFile(array $info, string $file): void { if (is_file($file)) { if (filesize($file) > 5242880) throw new ApiException('File SQL maksimal 5 MB', 413); $this->importSql($info, (string)file_get_contents($file)); @unlink($file); } }
     private function dropDb(array $i): void {
+        $m = require __DIR__ . '/../../config/database.php'; if ($this->shared() || ($i['db_name'] ?? '') === ($m['name'] ?? null)) return; // JANGAN PERNAH menghapus database utama GameTab
         try { $db = $this->c->pdo(); $db->exec('DROP DATABASE IF EXISTS `' . str_replace('`', '', $i['db_name']) . '`'); foreach (['localhost', '127.0.0.1'] as $h) $db->exec("DROP USER IF EXISTS '{$i['db_user']}'@'$h'"); } catch (\Throwable $e) { error_log('[infiro] drop: ' . $e->getMessage()); }
     }
     /** Isi file runtime yang seharusnya ada: batas open_basedir, sesi terpisah, kredensial DB (konstanta INFIRO_DB_* & default mysqli). */
     private function runtimeFiles(string $slug, array $i): array {
         $dir = $this->dir($slug); $sess = $this->root() . "/_sess/$slug"; if (!is_dir($sess)) mkdir($sess, 0770, true);
-        $d = require __DIR__ . '/../../config/database.php'; $dirR = realpath($dir);
+        $d = require __DIR__ . '/../../config/database.php'; $dirR = realpath($dir); $i = $this->creds($i);
         $env = <<<'PHPENV'
 <?php
 define('INFIRO_DB_HOST', %s); define('INFIRO_DB_PORT', %d); define('INFIRO_DB_NAME', %s); define('INFIRO_DB_USER', %s); define('INFIRO_DB_PASS', %s);
@@ -174,7 +196,7 @@ PHPENV;
         $ini = ['open_basedir' => $dirR . '/' . PATH_SEPARATOR . realpath($sess) . '/', 'auto_prepend_file' => "$dirR/.infiro_env.php", 'session.name' => 'IFA' . substr(md5($slug), 0, 10), 'session.save_path' => realpath($sess),
             'log_errors' => '1', 'error_log' => realpath($sess) . '/php-error.log', 'upload_max_filesize' => '5M', 'post_max_size' => '8M', 'max_execution_time' => '20', 'memory_limit' => '64M', 'display_errors' => '0', 'allow_url_include' => '0',
             'mysqli.default_host' => $d['host'], 'mysqli.default_user' => $i['db_user'], 'mysqli.default_pw' => $i['db_pass'], 'mysqli.default_port' => (string)$d['port']];
-        $hta = "Options -Indexes -ExecCGI\n<FilesMatch \"^\\.|\\.(sql|log|bak|md)$\">\n  Require all denied\n</FilesMatch>\n"; $ui = '';
+        $hta = "<IfModule mod_autoindex.c>\n  IndexIgnore *\n</IfModule>\n<FilesMatch \"^\\.|\\.(sql|log|bak|md)$\">\n  <IfModule mod_authz_core.c>\n    Require all denied\n  </IfModule>\n  <IfModule !mod_authz_core.c>\n    Deny from all\n  </IfModule>\n</FilesMatch>\n"; $ui = '';
         foreach (['mod_php.c', 'mod_php7.c', 'mod_php8.c'] as $m) { $hta .= "<IfModule $m>\n"; foreach ($ini as $k => $v) $hta .= "  php_value $k \"" . str_replace('\\', '/', (string)$v) . "\"\n"; $hta .= "</IfModule>\n"; }
         foreach ($ini as $k => $v) $ui .= "$k=\"" . str_replace('\\', '/', (string)$v) . "\"\n";
         return ['.htaccess' => $hta, '.user.ini' => $ui, '.infiro_env.php' => sprintf($env, var_export((string)$d['host'], true), (int)$d['port'], var_export($i['db_name'], true), var_export($i['db_user'], true), var_export($i['db_pass'], true))];
@@ -305,6 +327,7 @@ PHPENV;
     // ---------------------------------------------------------------- backup & pemulihan (kode + database)
     public function backupDir(string $slug): string { $d = realpath(__DIR__ . '/../..') . '/storage/backups/' . $slug; if (!is_dir($d)) mkdir($d, 0775, true); return $d; }
     private function dump(array $i): string {
+        if ($this->shared()) return "-- mode database bersama: isi database tidak ikut dicadangkan (gunakan ekspor phpMyAdmin)\n";
         $p = $this->appPdo($i); $o = "SET FOREIGN_KEY_CHECKS=0;\n";
         foreach ($p->query("SHOW FULL TABLES WHERE Table_type='BASE TABLE'")->fetchAll(PDO::FETCH_NUM) as [$t]) {
             $q = '`' . str_replace('`', '``', $t) . '`'; $o .= "DROP TABLE IF EXISTS $q;\n" . $p->query("SHOW CREATE TABLE $q")->fetch(PDO::FETCH_NUM)[1] . ";\n";
@@ -342,7 +365,7 @@ PHPENV;
         catch (\Throwable $e) { $this->rm($stage); throw $e; }
         $this->backup($gid, 'pre-restore'); $dir = $this->dir($g['slug']); $old = $this->root() . '/_stage/old_' . $g['slug']; $this->rm($old);
         if (is_dir($dir) && !rename($dir, $old)) { $this->rm($stage); throw new \RuntimeException('rename lama gagal'); } if (!rename($stage, $dir)) { if (is_dir($old)) rename($old, $dir); throw new \RuntimeException('rename baru gagal'); }
-        $this->writeRuntime($g['slug'], $dbi); $this->rm($old); $this->importSql($dbi, $dump); $this->c->audit($gid, (int)$g['owner_id'], 'app.restore', $file);
+        $this->writeRuntime($g['slug'], $dbi); $this->rm($old); if (!$this->shared()) $this->importSql($dbi, $dump); $this->c->audit($gid, (int)$g['owner_id'], 'app.restore', $file);
     }
     public function dirSize(string $d): int { $s = 0; if (is_dir($d)) foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($d, \FilesystemIterator::SKIP_DOTS)) as $f) if ($f->isFile()) $s += $f->getSize(); return $s; }
     private function rm(string $p): void {

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../../app/bootstrap.php';
 header('X-Frame-Options: SAMEORIGIN');
-$ok = !empty($_SESSION['uid']) && !empty($_SESSION['unlocked']);
+$ok = !empty($_SESSION['uid']) && !empty($_SESSION['unlocked']) && (int)($_SESSION['unlocked_uid'] ?? 0) === (int)$_SESSION['uid'];
 if (!$ok) http_response_code(401);
 ?><!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="csrf" content="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES) ?>"><title>Dungeon Explorer</title><link rel="stylesheet" href="game.css"></head><body>

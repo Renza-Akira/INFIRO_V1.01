@@ -8,8 +8,8 @@ document.addEventListener('pointerdown', e => { const t = e.target; if (t.closes
 function toast(m, bad) { snd(bad ? 200 : 780, bad ? .12 : .06); const t = $('#toast'); t.textContent = m; t.className = bad ? 'bad show' : 'show'; setTimeout(() => t.className = '', 2800); }
 async function api(p, m = 'GET', b) {
   let r, j;
-  try { r = await fetch('api/index.php/' + p, {method: m, credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: b ? JSON.stringify(b) : undefined}); j = await r.json(); }
-  catch (e) { throw new Error('Gagal terhubung ke server atau respons bukan JSON'); }
+  try { r = await fetch('api/index.php/' + p, {method: m, credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: b ? JSON.stringify(b) : undefined}); const tx = await r.text(); try { j = JSON.parse(tx); } catch (e) { if (/<html|aes\.js/i.test(tx.slice(0, 400)) && !sessionStorage.gt_rl) { sessionStorage.gt_rl = '1'; location.reload(); await new Promise(() => {}); } throw new Error('Hosting mengirim halaman keamanan, bukan data. Muat ulang halaman (Ctrl+F5) lalu coba lagi.'); } try { sessionStorage.removeItem('gt_rl'); } catch (e) {} }
+  catch (e) { if (e && /Hosting mengirim/.test(e.message)) throw e; throw new Error('Gagal terhubung ke server. Periksa koneksi internet Anda.'); }
   if (!r.ok) { if (r.status === 423) { dev.unlocked = false; showLock(true); } if (r.status === 401 && me) { me = null; boot(); } throw new Error(j.error || 'Terjadi kesalahan'); }
   return j;
 }
@@ -43,7 +43,7 @@ const APPS = {
   charge: {t: 'Pengisian Daya', hide: 1, run: chargeApp}
 };
 let camStream;
-const cleanup = () => { gf = null; if (camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null; const g = $('#gv'); if (g) g.remove(); const au = $('#au'); if (au) { au.pause(); au.removeAttribute('src'); } document.querySelectorAll('#wb video, #gv video').forEach(v => v.pause()); clearInterval(calTimer); clearInterval(dlTimer); dlTimer = null; leaveGame(); };
+const cleanup = () => { gf = null; if (camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null; const g = $('#gv'); if (g) g.remove(); document.querySelectorAll('#wb video, #gv video').forEach(v => v.pause()); clearInterval(calTimer); clearInterval(dlTimer); dlTimer = null; leaveGame(); };
 const fmt = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.ceil(n / 1024) + ' KB';
 const url = (id, inl) => `api/index.php/files/${id}${inl ? '?inline=1' : ''}`;
 async function upload(file) {
@@ -55,7 +55,7 @@ async function upload(file) {
 }
 async function filesApp(el) {
   const r = await api('files'), pct = Math.round(r.usage / r.quota * 100);
-  const rows = r.files.map(f => `<tr><td>${esc(f.original_name)}</td><td>${esc(f.mime_type)}</td><td>${fmt(f.file_size)}</td><td>${esc(f.created_at)}</td><td><a class="dl" href="${url(f.id)}">Unduh</a> <button data-del="${f.id}">Hapus</button></td></tr>`).join('');
+  const rows = r.files.map(f => `<tr><td>${esc(f.original_name)}${f.missing ? ' <small>(file fisik hilang)</small>' : ''}</td><td>${esc(f.mime_type)}</td><td>${fmt(f.file_size)}</td><td>${esc(f.created_at)}</td><td>${f.missing ? '' : `<a class="dl" href="${url(f.id)}">Unduh</a> `}<button data-del="${f.id}">Hapus</button></td></tr>`).join('');
   el.innerHTML = `<p>Penyimpanan: ${fmt(r.usage)} / ${fmt(r.quota)} (${pct}%)</p><input type="file" id="fu"><p class="sm">Diizinkan: gambar, mp3/wav/ogg, mp4, pdf, txt, md, csv. Maks 5 MB (musik 20 MB, video 35 MB).</p>${rows ? `<table>${rows}</table>` : '<p>Belum ada file.</p>'}`;
   el.onchange = safe(async e => { if (e.target.id === 'fu' && e.target.files[0]) { await upload(e.target.files[0]); toast('Berhasil diunggah'); await filesApp(el); } });
   el.onclick = safe(async e => { const id = e.target.dataset.del; if (id && confirm('Hapus file ini?')) { await api('files/' + id, 'DELETE'); toast('File dihapus'); await filesApp(el); } });
@@ -63,9 +63,9 @@ async function filesApp(el) {
 async function galleryApp(el) {
   const r = await api('files?cat=media'), by = {};
   r.files.forEach(f => (by[f.created_at.slice(0, 10)] ||= []).push(f));
-  el.innerHTML = r.files.length ? Object.entries(by).map(([d, a]) => `<h4>${esc(d)}</h4><div class="gal">${a.map(f => { const v = f.category === 'video'; return `<div class="th" data-id="${f.id}" data-v="${v ? 1 : 0}">${v ? `<video preload="metadata" muted src="${url(f.id, 1)}#t=0.5"></video><i>▶ Video</i>` : `<img loading="lazy" alt="${esc(f.original_name)}" src="${url(f.id, 1)}">`}</div>`; }).join('')}</div>`).join('') : '<p>Belum ada foto atau video. Ambil foto lewat Kamera, atau unggah lewat File Manager / Video.</p>';
-  el.onclick = e => { const t = e.target.closest('.th'); if (!t) return; const id = t.dataset.id, v = t.dataset.v === '1';
-    const g = document.createElement('div'); g.id = 'gv'; g.innerHTML = `${v ? `<video controls autoplay playsinline src="${url(id, 1)}"></video>` : `<img src="${url(id, 1)}" alt="">`}<div><a class="dl" href="${url(id)}">Unduh</a> <button id="gd">Hapus</button> <button id="gc">Tutup</button></div>`; $('#win').append(g);
+  el.innerHTML = r.files.length ? Object.entries(by).map(([d, a]) => `<h4>${esc(d)}</h4><div class="gal">${a.map(f => { const v = f.category === 'video'; return `<div class="th${f.missing ? ' miss' : ''}" data-id="${f.id}" data-v="${v ? 1 : 0}" data-m="${f.missing ? 1 : 0}">${f.missing ? '<i class="mi">⚠ File hilang<br>ketuk untuk hapus</i>' : v ? `<video preload="metadata" muted src="${url(f.id, 1)}#t=0.5"></video><i>▶ Video</i>` : `<img loading="lazy" alt="${esc(f.original_name)}" src="${url(f.id, 1)}">`}</div>`; }).join('')}</div>`).join('') : '<p>Belum ada foto atau video. Ambil foto lewat Kamera, atau unggah lewat File Manager / Video.</p>';
+  el.onclick = e => { const t = e.target.closest('.th'); if (!t) return; const id = t.dataset.id, v = t.dataset.v === '1', miss = t.dataset.m === '1';
+    const g = document.createElement('div'); g.id = 'gv'; g.innerHTML = `${miss ? '<p>File ini sudah tidak ada di server. Hapus saja catatannya.</p>' : v ? `<video controls autoplay playsinline src="${url(id, 1)}"></video>` : `<img src="${url(id, 1)}" alt="">`}<div>${miss ? '' : `<a class="dl" href="${url(id)}">Unduh</a> `}<button id="gd">Hapus</button> <button id="gc">Tutup</button></div>`; $('#win').append(g);
     const close = () => { const m = g.querySelector('video'); if (m) m.pause(); g.remove(); };
     g.onclick = safe(async ev => { if (ev.target.id === 'gc') close(); if (ev.target.id === 'gd' && confirm('Hapus file ini?')) { await api('files/' + id, 'DELETE'); close(); await galleryApp(el); } }); };
 }
@@ -113,19 +113,46 @@ ${day.length ? day.map(e => `<div class="nt"><b>${esc(e.title)}</b> · ${hm(loc(
   await load(); clearInterval(calTimer);
   calTimer = setInterval(() => { const e = $('#ccl'); if (!e) { clearInterval(calTimer); return; } e.textContent = nowD().toLocaleString('id-ID', CLK); }, 1000);
 }
+// ---- Pemutar musik GLOBAL: terus berbunyi saat aplikasi diminimalkan / pindah ke Home / membuka aplikasi lain (seperti HP). Berhenti hanya saat aplikasi Musik ditutup (×), tombol ✕ di mini-player, atau logout. ----
+const MP = {au: new Audio(), list: [], i: -1, id: null, title: ''};
+MP.au.volume = .8;
+const mpHas = () => !!MP.au.getAttribute('src');
+const mpFmt = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
+function mpMini() { // mini-player tampil bila ada lagu aktif dan jendela Musik sedang tidak dibuka
+  const m = $('#mini'); if (!m) return; const show = mpHas() && !(curApp === 'music' && !$('#win').hidden);
+  m.hidden = !show; if (show) { $('#mmt').textContent = MP.title || 'Musik'; $('#mmp').textContent = MP.au.paused ? '▶' : '⏸'; }
+}
+function mpSync() { // sinkronkan UI aplikasi Musik (bila terbuka) dengan keadaan pemutar
+  const t = $('#mt'); if (t) t.textContent = MP.title || 'Pilih lagu';
+  const b = $('#mpl'); if (b) b.textContent = MP.au.paused ? '▶' : '⏸';
+  const r = $('#mb'); if (r) r.value = MP.au.duration ? MP.au.currentTime / MP.au.duration * 100 : 0;
+  const x = $('#mtm'); if (x) x.textContent = mpFmt(MP.au.currentTime) + ' / ' + mpFmt(MP.au.duration);
+  document.querySelectorAll('#ml li[data-i]').forEach(li => li.classList.toggle('now', MP.id != null && MP.list[+li.dataset.i] && MP.list[+li.dataset.i].id === MP.id));
+  mpMini();
+}
+function mpPlay(n) {
+  if (!MP.list.length) return; MP.i = (n + MP.list.length) % MP.list.length; const f = MP.list[MP.i]; MP.id = f.id; MP.title = f.original_name;
+  MP.au.src = url(f.id, 1); MP.au.play().catch(() => toast('Gagal memutar lagu', 1)); mpMeta(); mpSync();
+}
+function mpStop() { MP.au.pause(); MP.au.removeAttribute('src'); try { MP.au.load(); } catch (e) {} MP.i = -1; MP.id = null; MP.title = ''; if ('mediaSession' in navigator) navigator.mediaSession.metadata = null; mpSync(); }
+function mpToggle() { if (!mpHas()) return mpPlay(Math.max(MP.i, 0)); MP.au.paused ? MP.au.play() : MP.au.pause(); }
+function mpMeta() { // kontrol media di notifikasi/kunci layar HP (Media Session API)
+  if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
+  try { navigator.mediaSession.metadata = new MediaMetadata({title: MP.title, artist: 'INFIRO Musik'}); const h = navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);
+    h('play', () => MP.au.play()); h('pause', () => MP.au.pause()); h('previoustrack', () => mpPlay(MP.i - 1)); h('nexttrack', () => mpPlay(MP.i + 1)); } catch (e) {}
+}
+MP.au.ontimeupdate = () => { if ($('#mb')) mpSync(); };
+MP.au.onplay = MP.au.onpause = () => mpSync(); MP.au.onended = () => mpPlay(MP.i + 1);
+MP.au.onerror = () => { if (mpHas()) toast('Format audio tidak didukung browser', 1); };
+$('#mmp').onclick = mpToggle; $('#mmn').onclick = () => mpPlay(MP.i + 1); $('#mmv').onclick = () => mpPlay(MP.i - 1); $('#mmx').onclick = mpStop; $('#mmt').onclick = () => open('music');
 async function musicApp(el) {
-  const r = await api('files?cat=music'), list = r.files; let i = -1;
-  const tm = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
-  el.innerHTML = `<audio id="au"></audio><input type="file" id="mu" accept=".mp3,.wav,.ogg"><div class="mp"><b id="mt">Pilih lagu</b><div><button id="mpv">⏮</button> <button id="mpl">▶</button> <button id="mnx">⏭</button></div><input type="range" id="mb" value="0" min="0" max="100"><small id="mtm">0:00 / 0:00</small><label class="sm">Volume <input type="range" id="mv" min="0" max="1" step="0.05" value="0.8"></label></div><ul id="ml">${list.length ? list.map((f, n) => `<li data-i="${n}">${esc(f.original_name)} <small>${fmt(f.file_size)}</small></li>`).join('') : '<li class="empty">Belum ada lagu. Unggah mp3/wav/ogg.</li>'}</ul>`;
-  const au = $('#au'); au.volume = .8;
-  const play = n => { if (!list.length) return; i = (n + list.length) % list.length; au.src = url(list[i].id, 1); $('#mt').textContent = list[i].original_name; au.play().catch(() => toast('Gagal memutar lagu', 1)); };
-  au.ontimeupdate = () => { $('#mb').value = au.duration ? au.currentTime / au.duration * 100 : 0; $('#mtm').textContent = tm(au.currentTime) + ' / ' + tm(au.duration); };
-  au.onplay = () => $('#mpl').textContent = '⏸'; au.onpause = () => $('#mpl').textContent = '▶'; au.onended = () => play(i + 1);
-  au.onerror = () => { if (au.getAttribute('src')) toast('Format audio tidak didukung browser', 1); };
+  const r = await api('files?cat=music'), list = MP.list = r.files; MP.i = MP.id != null ? list.findIndex(f => f.id === MP.id) : -1;
+  el.innerHTML = `<input type="file" id="mu" accept=".mp3,.wav,.ogg"><div class="mp"><b id="mt">Pilih lagu</b><div><button id="mpv">⏮</button> <button id="mpl">▶</button> <button id="mnx">⏭</button></div><input type="range" id="mb" value="0" min="0" max="100"><small id="mtm">0:00 / 0:00</small><label class="sm">Volume <input type="range" id="mv" min="0" max="1" step="0.05" value="${MP.au.volume}"></label><small class="sm">Tekan Home/– untuk meminimalkan: musik tetap berbunyi. Tekan × untuk menutup &amp; menghentikan.</small></div><ul id="ml">${list.length ? list.map((f, n) => `<li data-i="${n}">${esc(f.original_name)} <small>${fmt(f.file_size)}</small></li>`).join('') : '<li class="empty">Belum ada lagu. Unggah mp3/wav/ogg.</li>'}</ul>`;
+  mpSync();
   el.onclick = e => { const t = e.target;
-    if (t.closest('li[data-i]')) play(+t.closest('li').dataset.i); else if (t.id === 'mnx') play(i + 1); else if (t.id === 'mpv') play(i - 1);
-    else if (t.id === 'mpl') { if (i < 0) play(0); else au.paused ? au.play() : au.pause(); } };
-  el.oninput = e => { if (e.target.id === 'mv') au.volume = +e.target.value; else if (e.target.id === 'mb' && au.duration) au.currentTime = e.target.value / 100 * au.duration; };
+    if (t.closest('li[data-i]')) mpPlay(+t.closest('li').dataset.i); else if (t.id === 'mnx') mpPlay(MP.i + 1); else if (t.id === 'mpv') mpPlay(MP.i - 1);
+    else if (t.id === 'mpl') mpToggle(); };
+  el.oninput = e => { if (e.target.id === 'mv') MP.au.volume = +e.target.value; else if (e.target.id === 'mb' && MP.au.duration) MP.au.currentTime = e.target.value / 100 * MP.au.duration; };
   el.onchange = safe(async e => { if (e.target.id === 'mu' && e.target.files[0]) { await upload(e.target.files[0]); toast('Lagu diunggah'); await musicApp(el); } });
 }
 const seen = new Set();
@@ -202,13 +229,17 @@ function renderIcons() {
   $('#icons').innerHTML = Object.entries(APPS).filter(([k, a]) => !a.hide).map(([k, a]) => `<button class="app ${a.proto ? 'proto' : ''}" data-app="${k}"><i>${icon(k)}</i>${appName(k)}${a.proto ? '<small>prototipe</small>' : ''}</button>`).join('');
 }
 function open(k) {
-  cleanup(); const a = APPS[k], el = $('#wb'); el.onchange = el.oninput = el.onclick = null;
+  cleanup(); const a = APPS[k], el = $('#wb'); el.onchange = el.oninput = el.onclick = null; curApp = k; enterApp(); mpMini();
   recent = [k, ...recent.filter(x => x !== k)].slice(0, 5);
   $('#wt').textContent = appName(k); $('#win').hidden = false; $('#recent').hidden = true;
   if (a.proto) { el.innerHTML = '<p><b>Prototipe.</b> Aplikasi ini dikerjakan di tahap berikutnya dan belum berfungsi.</p>'; return; }
   el.innerHTML = '<p>Memuat…</p>'; safe(async () => a.run(el))();
 }
-const home = () => { cleanup(); $('#win').hidden = true; $('#recent').hidden = true; sideAct = 'home'; renderSide(); refreshHome(); };
+// ---- Aplikasi layar penuh (mengisi seluruh layar perangkat, bilah navigasi di bawah) ----
+let curApp = null;
+const enterApp = () => { $('#ui').classList.add('appfull'); $('#gnav').hidden = false; $('#gback').title = 'Kembali'; };
+const leaveApp = () => { $('#ui').classList.remove('appfull'); if (!$('#ui').classList.contains('gamemode')) $('#gnav').hidden = true; };
+const home = () => { cleanup(); $('#win').hidden = true; $('#recent').hidden = true; curApp = null; leaveApp(); mpMini(); sideAct = 'home'; renderSide(); refreshHome(); };
 async function settingsApp(el) {
   const WP = {dusk: '#3b2a63,#f08a4b', aurora: '#1b1060,#0b3a7a', nebula: '#3b0a5e,#a8327d', sunset: '#ff7e5f,#6a3093', ocean: '#021b3a,#16b6c9', forest: '#04210f,#65a30d', midnight: '#312e81,#0b1020', crimson: '#450a0a,#f97316', mint: '#064e3b,#99f6e4', galaxy: '#7c3aed,#070b1f'};
   const o = (n, a) => `<select id="s_${n}">${a.map(v => `<option ${cfg[n] == v ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
@@ -298,7 +329,7 @@ async function profileApp(el) {
     if (e.target.id === 'ps2') { me = (await api('profile', 'PATCH', {display_name: $('#pn').value, email: $('#pe').value})).user; toast('Profil tersimpan'); await profileApp(el); }
     else if (e.target.id === 'pp') { await api('profile/password', 'POST', {current: $('#pc').value, new: $('#pw1').value, new2: $('#pw2').value}); toast('Password diubah'); $('#pc').value = $('#pw1').value = $('#pw2').value = ''; }
     else if (e.target.id === 'pimgdel') { await api('profile/avatar', 'DELETE'); me.avatar_ver = 0; setAv(); toast('Foto profil dihapus'); await profileApp(el); }
-    else if (e.target.id === 'lo') { await api('auth/logout', 'POST'); await api('device/lock', 'POST'); me = null; home(); boot(); }
+    else if (e.target.id === 'lo') { await api('auth/logout', 'POST'); await api('device/lock', 'POST'); mpStop(); me = null; home(); boot(); }
   });
 }
 async function studioApp(el) {
@@ -322,87 +353,100 @@ function start() { setAv(); $('#auth').hidden = true; $('#who').textContent = me
 async function boot() {
   try {
     dev = await api('device'); csrf = dev.csrf; window.gtBoot = 'ok'; dispatchEvent(new Event('gt:boot'));
-    dev.profiles = dev.profiles || []; dev.has_pin = dev.profiles.length > 0 || !!dev.bound;
-    if (first) { first = false; if (dev.has_pin && dev.unlocked) { await api('device/lock', 'POST'); dev.unlocked = false; } } // PIN selalu diminta saat web dibuka
+    dev.profiles = dev.profiles || [];
+    if (first) { first = false; let recent = false; try { recent = Date.now() - (+localStorage.gt_act || 0) < 180000; } catch (e) {} if (dev.unlocked && !recent) { await api('device/lock', 'POST'); dev.unlocked = false; } } // buka web lagi = PIN lagi; muat ulang < 3 menit setelah aktif tidak diulang (penting di HP)
     if (!dev.unlocked) return showLock(false);
-    L.hidden = true; const r = await api('auth/me'); csrf = r.csrf; me = r.user; cfg = r.settings || {}; if (me && !dev.bound) return showLock(false, 'bind'); // sudah login tapi belum punya PIN di tablet ini
-    if (me) start(); else { showAuth(newDev ? 'reg' : 'login'); if (newDev) toast('Tablet baru: PIN dibuat. Silakan daftar akun Anda.'); } newDev = false; activity();
+    L.hidden = true; const r = await api('auth/me'); csrf = r.csrf; me = r.user; cfg = r.settings || {};
+    if (me) { $('#auth').hidden = true; start(); } else return showLock(false);
+    activity();
   } catch (e) { window.gtBoot = 'fail'; dispatchEvent(new Event('gt:boot')); L.hidden = false; L.classList.add('dim'); setTimeout(boot, 4000); } // tanpa pesan error: coba lagi diam-diam
 }
 function tick() { const d = nowD(); const h = d.getHours(); $('#wsub').textContent = h < 11 ? 'Pagi' : h < 15 ? 'Siang' : h < 18 ? 'Sore' : 'Malam'; $('#clock').textContent = $('#wtime').textContent = $('#lt').textContent = d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}); $('#wdate').textContent = $('#ld').textContent = d.toLocaleDateString('id-ID', {weekday: 'short', day: 'numeric', month: 'long', year: 'numeric'}); }
-function tab(m) { mode = m; $('#fl').hidden = m !== 'login'; $('#fr').hidden = m === 'login'; $('#tl').classList.toggle('on', m === 'login'); $('#tr').classList.toggle('on', m !== 'login'); $('#sub').textContent = m === 'login' ? 'Masuk' : 'Daftar'; }
+function tab(m) { mode = m; { const o = $('#fsoc'); if (o) o.hidden = m !== 'login'; } $('#fl').hidden = m !== 'login'; $('#fr').hidden = m === 'login'; $('#tl').classList.toggle('on', m === 'login'); $('#tr').classList.toggle('on', m !== 'login'); $('#sub').textContent = m === 'login' ? 'Masuk' : 'Daftar'; }
 $('#tl').onclick = () => tab('login'); $('#tr').onclick = () => tab('reg');
 $('#af').onsubmit = safe(async e => {
   e.preventDefault(); const f = $(mode === 'login' ? '#fl' : '#fr'), d = {};
   f.querySelectorAll('input').forEach(i => d[i.name] = i.type === 'checkbox' ? i.checked : i.value);
-  if (mode === 'login') { const r = await api('auth/login', 'POST', d); csrf = r.csrf; me = r.user; await boot(); toast('Selamat datang, ' + me.display_name); }
-  else { await api('auth/register', 'POST', d); toast('Registrasi berhasil, silakan login'); tab('login'); }
+  if (mode === 'login') { const r = await api('auth/login', 'POST', d); csrf = r.csrf; $('#auth').hidden = true; await boot(); }
+  else { await api('auth/register', 'POST', d); const r = await api('auth/login', 'POST', {login: d.username, password: d.password}); csrf = r.csrf; $('#auth').hidden = true; toast('Akun dibuat. Buat PIN tablet Anda.'); await boot(); }
 });
 $('#icons').onclick = e => { const b = e.target.closest('.app'); if (b) open(b.dataset.app); };
-$('#bhome').onclick = home; $('#wx').onclick = () => { cleanup(); $('#win').hidden = true; recent = recent.slice(1); }; $('#wmin').onclick = home;
+$('#bhome').onclick = home; $('#wx').onclick = () => { cleanup(); if (curApp === 'music') mpStop(); $('#win').hidden = true; $('#recent').hidden = true; recent = recent.filter(x => x !== curApp); curApp = null; leaveApp(); mpMini(); }; $('#wmin').onclick = home;
 $('#bback').onclick = () => { if (recent.length > 1) open(recent[1]); else home(); };
 $('#brec').onclick = () => { const r = $('#recent'); r.innerHTML = recent.length ? recent.map(k => `<button class="app" data-app="${k}"><i>${icon(k)}</i>${appName(k)}</button>`).join('') : '<small>Belum ada aplikasi terbaru</small>'; r.hidden = !r.hidden; };
 $('#recent').onclick = e => { const b = e.target.closest('.app'); if (b) open(b.dataset.app); };
 // ---- Kunci layar (PIN di database), dim saat idle ----
-const L = $('#lock'); let dev = {has_pin: false, unlocked: false, profiles: []}, pickU = null, pin = '', stage = 'unlock', p1 = '', idleT, wakeT, first = true, newDev = false;
+const L = $('#lock'); let dev = {unlocked: false, profiles: [], session_user: 0}, pickU = null, hideU = null, pin = '', stage = 'unlock', p1 = '', idleT, wakeT, first = true, newDev = false;
 const SETUP = {toString: () => T('pin_new')};
 function lockUI(msg) { if (msg) $('#lmsg').textContent = msg; $('#dots').innerHTML = '<i class="f"></i>'.repeat(pin.length) + '<i></i>'.repeat(Math.max(0, 4 - pin.length)); }
-const PADSTAGE = /^(unlock|setup|bind|reset)/;
-function lockView(v) { $('#lpick').hidden = v !== 'pick'; $('#pad').hidden = $('#dots').hidden = v !== 'pad'; $('#lfg').hidden = v !== 'forgot'; }
+const PADSTAGE = /^(unlock|bind|reset)/;
+function lockView(v) { $('#lpick').hidden = $('#lhint').hidden = v !== 'pick'; $('#lcf').hidden = true; $('#pad').hidden = $('#dots').hidden = v !== 'pad'; $('#lfg').hidden = v !== 'forgot'; }
 function lockLinks() {
-  const h = []; if (stage === 'unlock') h.push('<button data-a="forgot">Lupa PIN Anda?</button>', '<button data-a="back">← Ganti pengguna</button>');
+  const h = [];
+  if (stage === 'unlock') h.push('<button data-a="forgot">Lupa PIN Anda?</button>', '<button data-a="back">← Ganti pengguna</button>');
+  else if (/^bind/.test(stage)) h.push('<button data-a="out">← Keluar dari akun ini</button>');
   else if (stage === 'forgot' || /^reset/.test(stage)) h.push('<button data-a="back">← Batal</button>');
-  else if (/^setup/.test(stage) && dev.profiles.length) h.push('<button data-a="back">← Kembali</button>');
   $('#lx').innerHTML = h.join('');
 }
 function setStage(s, msg) { stage = s; pin = p1 = ''; lockView('pad'); lockUI(msg); lockLinks(); }
 function pickView() {
   stage = 'pick'; pickU = null; pin = p1 = ''; lockView('pick'); $('#lmsg').textContent = 'Pilih pengguna untuk membuka tablet'; $('#dots').innerHTML = '';
-  $('#lpick').innerHTML = dev.profiles.map(u => `<button data-u="${u.id}"><span>${u.avatar_ver > 0 ? `<img src="api/index.php/device/avatar/${u.id}?v=${u.avatar_ver}" alt="">` : esc((u.display_name || u.username || '?').trim().charAt(0).toUpperCase())}</span><b>${esc(u.display_name)}</b><small>@${esc(u.username)}</small></button>`).join('') + '<button data-a="new"><span>+</span><b>Pengguna baru</b><small>Buat PIN baru</small></button>'; lockLinks();
+  $('#lpick').innerHTML = dev.profiles.map(u => `<div class="lpc"><button data-u="${u.id}"><span>${u.avatar_ver > 0 ? `<img src="api/index.php/device/avatar/${u.id}?v=${u.avatar_ver}" alt="">` : esc((u.display_name || u.username || '?').trim().charAt(0).toUpperCase())}</span><b>${esc(u.display_name)}</b><small>@${esc(u.username)}</small></button><button class="lpx" data-hide="${u.id}" title="Hapus dari layar ini" aria-label="Hapus ${esc(u.display_name)} dari layar ini">×</button></div>`).join('') + '<button data-a="new"><span>+</span><b>Akun lain</b><small>Login / Register</small></button>'; lockLinks();
 }
-function showLock(dim, m) {
+function showLock(dim) {
   cleanup(); pin = p1 = ''; clearTimeout(idleT); L.hidden = false; L.classList.toggle('dim', !!dim);
-  if (m === 'bind') return setStage('bind1', 'Buat PIN tablet untuk akun Anda (4-6 angka)');
+  if (dev.session_user) { // sudah login dengan password (di landing/web atau di tablet): PIN akun wajib untuk membuka tablet
+    pickU = {id: dev.session_user, display_name: dev.session_name || 'akun Anda', username: dev.session_username || ''};
+    return dev.pin_state === 'none' ? setStage('bind1', 'Buat PIN tablet (4-6 angka) untuk akun ' + pickU.display_name) : setStage('unlock', 'Masukkan PIN untuk ' + pickU.display_name);
+  }
   if (dev.profiles.length) return pickView();
-  setStage('setup1', T('pin_new'));
+  L.hidden = true; showAuth('login'); // perangkat baru: login/register bawaan tablet (cara ke-2)
 }
 // Setelah intro selesai/di-skip: pastikan layar kunci (pilih pengguna / buat PIN) tampil bila tablet masih terkunci.
 addEventListener('gt:introdone', () => { if (window.gtBoot === 'ok' && dev && dev.unlocked === false && L.hidden) showLock(false); });
 L.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   try {
-    if (b.dataset.u) { pickU = dev.profiles.find(u => String(u.id) === b.dataset.u); setStage('unlock', 'PIN untuk ' + pickU.display_name); }
-    else if (b.dataset.a === 'new') setStage('setup1', T('pin_new'));
-    else if (b.dataset.a === 'back') dev.profiles.length ? pickView() : setStage('setup1', T('pin_new'));
-    else if (b.dataset.a === 'forgot') { stage = 'forgot'; lockView('forgot'); $('#lpw').value = ''; $('#lmsg').textContent = 'Lupa PIN: masukkan password akun @' + pickU.username; lockLinks(); $('#lpw').focus(); }
+    if (b.dataset.hide) { hideU = dev.profiles.find(u => String(u.id) === b.dataset.hide); if (hideU) { $('#lcn').textContent = hideU.display_name + ' (@' + hideU.username + ')'; $('#lcf').hidden = false; } }
+    else if (b.dataset.cf === 'no') $('#lcf').hidden = true;
+    else if (b.dataset.cf === 'yes') {
+      const r = await api('device/profile/hide', 'POST', {user_id: hideU.id}); $('#lcf').hidden = true; dev.profiles = r.profiles; toast('@' + hideU.username + ' dibersihkan dari layar PIN. Akun tetap aman.'); hideU = null;
+      if (dev.profiles.length) pickView(); else { L.hidden = true; showAuth('login'); }
+    }
+    else if (b.dataset.u) { pickU = dev.profiles.find(u => String(u.id) === b.dataset.u); setStage('unlock', 'Masukkan PIN untuk ' + pickU.display_name); }
+    else if (b.dataset.a === 'new') { L.hidden = true; showAuth('login'); }
+    else if (b.dataset.a === 'out') { await api('auth/logout', 'POST'); await boot(); }
+    else if (b.dataset.a === 'back') { if (dev.profiles.length) pickView(); else { await api('auth/logout', 'POST'); await boot(); } }
+    else if (b.dataset.a === 'forgot') { stage = 'forgot'; lockView('forgot'); $('#lpw').value = ''; $('#lmsg').textContent = 'Lupa PIN: masukkan password akun ' + (pickU.username ? '@' + pickU.username : pickU.display_name); lockLinks(); $('#lpw').focus(); }
     else if (b.id === 'lpg') {
       await api('device/pin/forgot', 'POST', {user_id: pickU.id, password: $('#lpw').value}); $('#lpw').value = ''; setStage('reset1', 'Buat PIN baru (4-6 angka)');
     }
   } catch (x) { toast(x.message, 1); }
 });
 $('#lpw').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lpg').click(); });
-function wake() { if (!L.classList.contains('dim')) return; L.classList.remove('dim'); clearTimeout(wakeT); wakeT = setTimeout(() => dev.has_pin && L.classList.add('dim'), 15000); }
+function wake() { L.classList.remove('dim'); clearTimeout(wakeT); if (/^(unlock|pick)$/.test(stage)) wakeT = setTimeout(() => L.classList.add('dim'), 60000); } // layar kunci redup hanya jika benar-benar diam 60 dtk; setiap sentuhan menyalakan lagi
 let lastAct = 0;
-function activity() { const n = Date.now(); if (n - lastAct < 1000 && idleT) return; lastAct = n; clearTimeout(idleT); if (L.hidden && dev.has_pin) idleT = setTimeout(lockNow, 900000); } // kunci setelah 15 menit tanpa input
-async function lockNow() { try { await api('device/lock', 'POST'); } catch (e) {} dev.unlocked = false; showLock(true); }
+const touchAct = () => { try { localStorage.gt_act = Date.now(); } catch (e) {} };
+function activity() { const n = Date.now(); if (n - lastAct < 1000 && idleT) return; lastAct = n; touchAct(); clearTimeout(idleT); if (L.hidden && dev.unlocked) idleT = setTimeout(lockNow, 900000); } // kunci setelah 15 menit tanpa input
+async function lockNow() { try { await api('device/lock', 'POST'); dev = await api('device'); csrf = dev.csrf; dev.profiles = dev.profiles || []; } catch (e) {} dev.unlocked = false; showLock(true); }
+let busy = false;
 async function press(k) {
-  if (!PADSTAGE.test(stage)) return;
+  if (!PADSTAGE.test(stage) || busy) return;
   try {
     if (/\d/.test(k)) { if (pin.length < 6) pin += k; }
     else if (k === '⌫') pin = pin.slice(0, -1);
     else if (k === 'OK') {
       if (pin.length < 4) throw new Error('PIN minimal 4 angka');
       const v = pin; pin = '';
-      if (/1$/.test(stage) && !/^unlock/.test(stage)) { p1 = v; stage = stage.replace('1', '2'); return lockUI(T('pin_again')); } // setup1/bind1/reset1 -> ulangi PIN
-      const st = stage;
+      if (/1$/.test(stage)) { p1 = v; stage = stage.replace('1', '2'); return lockUI('Ulangi PIN yang sama untuk konfirmasi (2/2)'); } // bind1/reset1 -> ulangi PIN
+      const st = stage; busy = true;
       try {
         if (st === 'unlock') await api('device/unlock', 'POST', {user_id: pickU.id, pin: v});
-        else if (st === 'setup2') { await api('device/pin', 'POST', {pin: p1, pin2: v}); newDev = true; me = null; }
-        else await api(st === 'bind2' ? 'device/pin/bind' : 'device/pin/reset', 'POST', {pin: p1, pin2: v});
-      } catch (e) { if (st !== 'unlock') setStage(st.replace('2', '1'), st === 'setup2' ? T('pin_new') : st === 'bind2' ? 'Buat PIN tablet untuk akun Anda (4-6 angka)' : 'Buat PIN baru (4-6 angka)'); throw e; }
-      dev.unlocked = true; L.hidden = true; boot(); return;
+        else await api(st === 'bind2' ? 'device/pin/create' : 'device/pin/reset', 'POST', {pin: p1, pin2: v});
+      } catch (e) { if (st !== 'unlock') setStage(st.replace('2', '1'), e.message + '. Buat PIN dari awal.'); throw e; }
+      dev.unlocked = true; L.hidden = true; touchAct(); boot(); return;
     }
-  } catch (e) { toast(e.message, 1); } finally { lockUI(); }
+  } catch (e) { toast(e.message, 1); } finally { busy = false; lockUI(); }
 }
 $('#pad').innerHTML = ['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map(k => `<button>${k}</button>`).join('');
 $('#pad').onclick = e => { if (e.target.tagName === 'BUTTON') press(e.target.textContent); };
@@ -449,7 +493,9 @@ async function storeCall(m) { // jembatan window.storage (gaya artifact Claude) 
 const AVDEF = $('#av').innerHTML;
 function setAv() { const a = $('#av'); if (a) a.innerHTML = me && me.avatar_ver > 0 ? `<img src="api/index.php/profile/avatar?v=${me.avatar_ver}" alt="">` : AVDEF; }
 function enterGame() { $('#ui').classList.add('gamemode'); $('#gnav').hidden = false; requestAnimationFrame(fitGame); }
-function leaveGame() { $('#ui').classList.remove('gamemode'); $('#gnav').hidden = true; if (rot !== 'auto') { rot = 'auto'; applyRot(); } } // kembali ke bentuk perangkat semula (tablet = landscape)
+const smallTouch = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 1000;
+const autoRotMode = () => smallTouch && matchMedia('(orientation:portrait)').matches ? 'port' : 'auto'; // HP/tablet kecil tegak = bingkai tablet potret
+function leaveGame() { $('#ui').classList.remove('gamemode'); $('#gnav').hidden = !$('#ui').classList.contains('appfull'); if (rot !== autoRotMode()) { rot = autoRotMode(); applyRot(); } } // kembali ke bentuk perangkat semula (tablet = landscape)
 // Layar game "penuh": game dirender pada lebar logis perangkat lalu diskalakan memenuhi area di atas navigasi (tanpa scrollbar/terpotong).
 function fitGame() {
   if (!gf || !$('#ui').classList.contains('gamemode')) return; const a = $('#wb'), w = a.clientWidth, h = a.clientHeight; if (!w || !h) return;
@@ -458,15 +504,16 @@ function fitGame() {
   gf.style.width = W + 'px'; gf.style.height = Math.round(h * W / w) + 'px'; gf.style.transform = 'scale(' + (w / W) + ')';
 }
 if (window.ResizeObserver) new ResizeObserver(fitGame).observe($('#wb')); addEventListener('resize', fitGame);
-let rot = 'auto';
+let rot = autoRotMode();
 function applyRot() { document.body.classList.toggle('rot-land', rot === 'land'); document.body.classList.toggle('rot-port', rot === 'port'); requestAnimationFrame(fitGame); }
 $('#ghome').onclick = () => home();
-$('#gback').onclick = () => { sideAct = 'games'; renderSide(); open('games'); };
+$('#gback').onclick = () => { if ($('#ui').classList.contains('gamemode')) { sideAct = 'games'; renderSide(); open('games'); } else $('#bback').onclick(); };
 $('#grec').onclick = () => $('#brec').onclick();
 $('#grot').onclick = () => { const t = $('#tablet'); rot = t.offsetHeight > t.offsetWidth ? 'land' : 'port'; applyRot(); };
 $('#gfs').onclick = () => { const el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => toast('Layar penuh tidak didukung', 1)); else toast('Layar penuh tidak didukung browser ini', 1); };
 if (!document.documentElement.requestFullscreen) $('#gfs').hidden = true;
 applyRot();
+const reRot = () => { if (!$('#ui').classList.contains('gamemode') && rot !== 'land' && rot !== autoRotMode()) { rot = autoRotMode(); applyRot(); } }; addEventListener('resize', reRot); addEventListener('orientationchange', () => setTimeout(reRot, 250));
 document.body.classList.add(window.matchMedia && window.matchMedia('(pointer:coarse)').matches ? 'touch-dev' : 'desk-dev');
 let lsq = {}, lst = null;
 function queueLs(m) { // simpan localStorage game unggahan ke server (digabung tiap 400 ms)
@@ -605,5 +652,11 @@ applyLang(); applyNet();
 setInterval(remind, 60000);
 // Jembatan untuk INFIRO Play Store (assets/js/infiro-store.js): os.js berada di dalam IIFE sehingga helper-nya tidak global.
 window.GT = {APPS, api, $, esc, toast, safe, net, artFor, GENRES, postForm, open, user: () => me, playLater: slug => { pend = slug; sideAct = 'games'; renderSide(); }};
+// Akun cepat tanpa password (layar login tablet)
+let qp = '';
+document.querySelectorAll('#af .soc button').forEach(b => b.onclick = () => { qp = b.dataset.p; $('#af .qk').hidden = false; $('#af .qk input').focus(); });
+const quickIn = safe(async () => { const r = await api('auth/quick', 'POST', {provider: qp, email: $('#af .qk input').value}); csrf = r.csrf; me = r.user; await boot(); toast('Selamat datang, ' + me.display_name); });
+$('#af .qk button').onclick = quickIn;
+$('#af .qk input').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); quickIn(); } };
 renderIcons(); tick(); setInterval(tick, 20000); boot();
 })();

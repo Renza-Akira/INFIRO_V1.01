@@ -5,7 +5,7 @@ use PDO;
 class FileRepository {
     public function __construct(private PDO $db) {}
     public function list(int $uid, ?string $cat): array {
-        $s = $this->db->prepare("SELECT id,original_name,mime_type,file_size,category,created_at FROM user_files WHERE user_id=? AND (? IS NULL OR category=? OR (?='media' AND category IN ('photo','video'))) ORDER BY created_at DESC,id DESC LIMIT 500");
+        $s = $this->db->prepare("SELECT id,original_name,stored_name,mime_type,file_size,category,created_at FROM user_files WHERE user_id=? AND (? IS NULL OR category=? OR (?='media' AND category IN ('photo','video'))) ORDER BY created_at DESC,id DESC LIMIT 500");
         $s->execute([$uid, $cat, $cat, $cat]); return $s->fetchAll();
     }
     public function get(int $uid, int $id): ?array {

@@ -8,7 +8,6 @@
 4. Buka `http://localhost/gametab-os/` — skema v19 terpasang otomatis.
 5. Jadikan dosen/Anda admin (phpMyAdmin): `UPDATE users SET role='admin' WHERE username='namaanda';`
 6. **Uji isolasi**: unggah ZIP kecil berisi `index.php` yang menampilkan `ini_get('open_basedir')` dan `INFIRO_DB_NAME`. Setujui sebagai admin, buka. Jika `open_basedir` kosong, Apache XAMPP tidak membaca `.htaccess` (cek `AllowOverride All` pada `httpd.conf` untuk htdocs).
-7. Hapus `check.php`.
 8. Backup berkala (Task Scheduler harian): `C:\xampp\php\php.exe C:\xampp\htdocs\gametab-os\bin\backup-all.php`
 
 ## B. Alur untuk mahasiswa

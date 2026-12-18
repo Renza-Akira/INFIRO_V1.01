@@ -26,7 +26,7 @@ final class DevCenterService {
     public function overview(int $uid, ?array $g): array {
         [$g, $d] = $this->need($uid, $g); $gid = (int)$g['id']; $one = fn($sql, $a = null) => $this->c->one($sql, $a ?? [$gid]);
         $db = ['name' => $d['db_name'], 'user' => $d['db_user'], 'tables' => 0, 'size' => 0];
-        $t = $one('SELECT COUNT(*) n,COALESCE(SUM(data_length+index_length),0) s FROM information_schema.TABLES WHERE table_schema=?', [$d['db_name']]); $db['tables'] = (int)$t['n']; $db['size'] = (int)$t['s'];
+        if ($this->eng->shared()) { $db = ['name' => '(database bersama)', 'user' => '-', 'tables' => 0, 'size' => 0]; } else { $t = $one('SELECT COUNT(*) n,COALESCE(SUM(data_length+index_length),0) s FROM information_schema.TABLES WHERE table_schema=?', [$d['db_name']]); $db['tables'] = (int)$t['n']; $db['size'] = (int)$t['s']; }
         $dir = $this->eng->dir($g['slug']);
         return [
             'app' => ['slug' => $g['slug'], 'name' => $g['name'], 'version' => $g['version'], 'version_code' => (int)$g['version_code'], 'approval' => $g['approval'], 'url' => 'apps/' . $g['slug'] . '/', 'created_at' => $g['created_at']],
@@ -39,7 +39,7 @@ final class DevCenterService {
             'reviews' => $this->c->reviews($gid, $uid), 'now' => gmdate('Y-m-d H:i:s'),
         ];
     }
-    private function pdo(array $d): \PDO { try { return $this->eng->appPdo($d); } catch (\Throwable $e) { error_log('[infiro] appPdo: ' . $e->getMessage()); throw new ApiException('Tidak dapat terhubung ke database aplikasi' . ($this->eng->cfg('debug') ? ': ' . mb_substr($e->getMessage(), 0, 160) : ''), 500); } }
+    private function pdo(array $d): \PDO { if ($this->eng->shared()) throw new ApiException('Admin DB dinonaktifkan pada mode database bersama. Kelola tabel lewat phpMyAdmin di panel hosting.', 403); try { return $this->eng->appPdo($d); } catch (\Throwable $e) { error_log('[infiro] appPdo: ' . $e->getMessage()); throw new ApiException('Tidak dapat terhubung ke database aplikasi' . ($this->eng->cfg('debug') ? ': ' . mb_substr($e->getMessage(), 0, 160) : ''), 500); } }
     public function tables(int $uid, ?array $g): array {
         [$g, $d] = $this->need($uid, $g);
         return ['tables' => $this->pdo($d)->query('SELECT TABLE_NAME name,TABLE_ROWS approx,ROUND((DATA_LENGTH+INDEX_LENGTH)/1024) kb FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() ORDER BY TABLE_NAME')->fetchAll()];
@@ -70,7 +70,7 @@ final class DevCenterService {
     /** Cek koneksi: database aplikasi, respons HTTP aplikasi (menangkap Fatal/Warning), dan pengaturan koneksi yang ditulis langsung di kode. */
     public function check(int $uid, ?array $g): array {
         [$g, $d] = $this->need($uid, $g); $slug = $g['slug']; $res = ['db' => ['ok' => false], 'http' => ['status' => null, 'errors' => []], 'findings' => []];
-        try { $n = (int)$this->eng->appPdo($d)->query('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()')->fetchColumn(); $res['db'] = ['ok' => true, 'tables' => $n, 'name' => $d['db_name']]; }
+        try { if ($this->eng->shared()) { $this->eng->appPdo($d); $res['db'] = ['ok' => true, 'tables' => 0, 'name' => '(database bersama)']; } else { $n = (int)$this->eng->appPdo($d)->query('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()')->fetchColumn(); $res['db'] = ['ok' => true, 'tables' => $n, 'name' => $d['db_name']]; } }
         catch (\Throwable $e) { $res['db'] = ['ok' => false, 'error' => mb_substr($e->getMessage(), 0, 160)]; }
         $base = rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/api/index.php')), '/'); $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
         $url = ($https ? 'https' : 'http') . '://127.0.0.1:' . (int)($_SERVER['SERVER_PORT'] ?? 80) . $base . '/apps/' . $slug . '/';

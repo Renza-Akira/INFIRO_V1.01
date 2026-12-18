@@ -1,0 +1,25 @@
+# Kredensial & konfigurasi lokal (JANGAN di-commit)
+config/database.php
+.env
+.env.*
+!.env.example
+
+# File diagnosa & runtime hosting
+check.php
+apps/
+.infiro_env.php
+
+# Isi pengguna / data pribadi
+storage/uploads/*
+storage/avatars/*
+storage/logs/*
+storage/backups/
+storage/games/*
+!storage/uploads/.gitkeep
+!storage/avatars/.gitkeep
+!storage/logs/.gitkeep
+!storage/games/.htaccess
+
+*.log
+.DS_Store
+Thumbs.db

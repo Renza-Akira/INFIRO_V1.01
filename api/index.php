@@ -9,6 +9,7 @@ use App\Services\{AuthService, FileService, GameSaveService, AchievementService,
 use App\Games\{PixelQuestValidator, SpaceDefenderValidator, DungeonExplorerValidator, PuzzleBlocksValidator};
 
 header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
 ini_set('display_errors', '0');
 ini_set('log_errors', '1'); // peringatan PHP ke log saja; jangan merusak respons JSON (XAMPP biasanya display_errors=On)
 function avatarOut(string $f): never
@@ -58,7 +59,8 @@ try {
         setcookie('gt_dev', $tok, ['expires' => time() + 5 * 365 * 86400, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
     }
     $dkey = $hasTok ? hash('sha256', $tok) : '';
-    $unl = $dkey !== '' && hash_equals((string)($_SESSION['unlocked'] ?? ''), $dkey);
+    // Tablet terbuka hanya jika PIN akun yang SAMA dengan akun yang sedang login sudah diverifikasi di perangkat ini.
+    $unl = $dkey !== '' && hash_equals((string)($_SESSION['unlocked'] ?? ''), $dkey) && !empty($_SESSION['uid']) && (int)($_SESSION['unlocked_uid'] ?? 0) === (int)$_SESSION['uid'];
     $pinRule = function (array $in, string $k1, string $k2): string {
         $p = (string)($in[$k1] ?? '');
         if (!preg_match('/^\d{4,6}$/', $p)) throw new ApiException('PIN harus 4-6 angka', 422);
@@ -69,8 +71,27 @@ try {
         session_regenerate_id(true);
         $_SESSION['unlocked'] = $dkey;
         $_SESSION['uid'] = $uid;
-        unset($_SESSION['pending'], $_SESSION['reset']);
+        $_SESSION['unlocked_uid'] = $uid;
+        unset($_SESSION['reset']);
     };
+    $relock = function (): void {
+        $_SESSION['unlocked'] = '';
+        unset($_SESSION['unlocked_uid'], $_SESSION['reset']);
+    };
+    // PIN milik akun. PIN lama per-perangkat (versi sebelumnya) otomatis dipindah menjadi PIN akun saat pertama dipakai.
+    $accPin = function (int $uid) use ($users, $dev, $dkey): ?array {
+        $pi = $users->pinInfo($uid);
+        if (!$pi) return null;
+        if (!$pi['pin_hash'] && $dkey !== '') {
+            $lg = $dev->profile($dkey, $uid);
+            if ($lg && str_starts_with((string)$lg['pin_hash'], '$')) {
+                $users->setPin($uid, $lg['pin_hash']);
+                $pi = $users->pinInfo($uid);
+            }
+        }
+        return $pi;
+    };
+    $canUse = fn(int $tu, int $u0) => $tu > 0 && (($tu === $u0 && $users->find($tu)) || (($pf = $dev->profile($dkey, $tu)) && (int)$pf['hidden'] === 0)); // akun yang login dg password di sesi ini, atau yang diingat perangkat ini
     $wait = function (?array $p): void {
         if ($p && (int)$p['wait'] > 0) throw new ApiException('Terlalu banyak percobaan. Tunggu ' . $p['wait'] . ' detik', 429);
     };
@@ -84,54 +105,56 @@ try {
             if ($dkey === '' || !$dev->profile($dkey, $tu) || !is_file($af)) throw new ApiException('Tidak ada foto', 404);
             avatarOut($af);
         }
-        if ($m === 'GET') out(['profiles' => $dkey !== '' ? $dev->profiles($dkey) : [], 'unlocked' => $unl, 'bound' => $unl && $u0 && $dev->profile($dkey, $u0) !== null, 'pending' => !empty($_SESSION['pending']), 'csrf' => $_SESSION['csrf']]);
-        if ($dkey === '') throw new ApiException('Perangkat tidak dikenali', 400);
-        if ($m === 'POST' && $sub === 'pin' && $act === '') { // pengguna baru: buat PIN dulu (ditahan di sesi), lalu daftar/login -> PIN terikat ke akunnya
-            if ($unl && $u0) throw new ApiException('Anda sedang masuk. Kunci tablet dulu untuk pengguna baru.', 409);
-            $p = $pinRule($in, 'pin', 'pin2');
-            unset($_SESSION['uid'], $_SESSION['reset']);
-            session_regenerate_id(true);
-            $_SESSION['pending'] = password_hash($p, PASSWORD_DEFAULT);
-            $_SESSION['unlocked'] = $dkey;
-            out(['ok' => true, 'new_device' => true], 201);
+        if ($m === 'GET') {
+            $su = ($u0 && $dkey !== '' && $users->find($u0)) ? $u0 : 0;
+            $sr = $su ? $users->find($su) : null;
+            $pi = $su ? $accPin($su) : null;
+            out(['profiles' => $dkey !== '' ? $dev->profiles($dkey) : [], 'unlocked' => $unl, 'session_user' => $su, 'session_name' => $sr['display_name'] ?? '', 'session_username' => $sr['username'] ?? '', 'pin_state' => $su ? (($pi && $pi['pin_hash']) ? 'set' : 'none') : '', 'wait' => (int)($pi['wait'] ?? 0), 'csrf' => $_SESSION['csrf']]);
         }
-        if ($m === 'POST' && $sub === 'pin' && $act === 'bind') { // akun yang sudah masuk tapi belum punya PIN di tablet ini
-            if (!$unl || !$u0) throw new ApiException('Tablet terkunci', 423);
-            if ($dev->profile($dkey, $u0)) throw new ApiException('PIN untuk akun ini sudah ada', 409);
-            $dev->save($dkey, $u0, password_hash($pinRule($in, 'pin', 'pin2'), PASSWORD_DEFAULT));
+        if ($dkey === '') throw new ApiException('Perangkat tidak dikenali', 400);
+        if ($m === 'POST' && $sub === 'pin' && $act === 'create') { // PIN pertama untuk akun (hanya sesudah login dengan password)
+            if (!$u0 || !$users->find($u0)) throw new ApiException('Silakan login terlebih dahulu', 401);
+            $pi = $accPin($u0);
+            if ($pi && $pi['pin_hash']) throw new ApiException('Akun ini sudah punya PIN. Masukkan PIN Anda.', 409);
+            $users->setPin($u0, password_hash($pinRule($in, 'pin', 'pin2'), PASSWORD_DEFAULT));
+            $dev->remember($dkey, $u0);
+            $notif->add($u0, 'account', 'PIN tablet dibuat', 'PIN ini berlaku untuk akun Anda di semua perangkat.');
+            $unlockAs($u0);
             out(['ok' => true], 201);
         }
-        if ($m === 'POST' && $sub === 'pin' && $act === 'change') { // Settings -> Ganti password tab (PIN akun yang sedang masuk)
+        if ($m === 'POST' && $sub === 'unlock') { // PIN akun -> masuk ke tablet milik akun tsb
+            $tu = (int)($in['user_id'] ?? 0);
+            if (!$canUse($tu, $u0)) throw new ApiException('Pengguna tidak ditemukan di perangkat ini. Login dengan password dulu.', 404);
+            $pi = $accPin($tu);
+            if (!$pi || !$pi['pin_hash']) throw new ApiException('Akun ini belum punya PIN. Login dengan password untuk membuatnya.', 409);
+            if ((int)$pi['wait'] > 0) throw new ApiException('Terlalu banyak PIN salah. Tunggu ' . $pi['wait'] . ' detik', 429);
+            if (!password_verify((string)($in['pin'] ?? ''), $pi['pin_hash'])) {
+                $users->pinFail($tu);
+                throw new ApiException('PIN salah', 403);
+            }
+            $users->pinOk($tu);
+            $dev->remember($dkey, $tu);
+            $unlockAs($tu);
+            out(['ok' => true]);
+        }
+        if ($m === 'POST' && $sub === 'pin' && $act === 'change') { // Settings: ganti PIN akun yang sedang masuk
             if (!$unl || !$u0) throw new ApiException('Tablet terkunci', 423);
-            $pf = $dev->profile($dkey, $u0);
-            if (!$pf) throw new ApiException('PIN untuk akun ini belum dibuat', 404);
-            $wait($pf);
-            if (!password_verify((string)($in['current'] ?? ''), $pf['pin_hash'])) {
-                $dev->fail($dkey, $u0);
+            $pi = $accPin($u0);
+            if (!$pi || !$pi['pin_hash']) throw new ApiException('PIN untuk akun ini belum dibuat', 404);
+            if ((int)$pi['wait'] > 0) throw new ApiException('Terlalu banyak PIN salah. Tunggu ' . $pi['wait'] . ' detik', 429);
+            if (!password_verify((string)($in['current'] ?? ''), $pi['pin_hash'])) {
+                $users->pinFail($u0);
                 throw new ApiException('PIN saat ini salah', 403);
             }
             $p = $pinRule($in, 'pin', 'pin2');
-            if (password_verify($p, $pf['pin_hash'])) throw new ApiException('PIN baru harus berbeda dari PIN saat ini', 422);
-            $dev->save($dkey, $u0, password_hash($p, PASSWORD_DEFAULT));
-            $notif->add($u0, 'account', 'PIN tablet diubah', 'PIN kunci layar akun Anda di tablet ini baru saja diubah.');
-            out(['ok' => true]);
-        }
-        if ($m === 'POST' && $sub === 'unlock') { // pilih pengguna + PIN miliknya -> langsung masuk ke tab user tsb
-            $tu = (int)($in['user_id'] ?? 0);
-            $pf = $dev->profile($dkey, $tu);
-            if (!$pf) throw new ApiException('Pengguna tidak ditemukan di tablet ini', 404);
-            $wait($pf);
-            if (!password_verify((string)($in['pin'] ?? ''), $pf['pin_hash'])) {
-                $dev->fail($dkey, $tu);
-                throw new ApiException('PIN salah', 403);
-            }
-            $dev->touch($dkey, $tu);
-            $unlockAs($tu);
+            if (password_verify($p, $pi['pin_hash'])) throw new ApiException('PIN baru harus berbeda dari PIN saat ini', 422);
+            $users->setPin($u0, password_hash($p, PASSWORD_DEFAULT));
+            $notif->add($u0, 'account', 'PIN tablet diubah', 'PIN kunci layar akun Anda baru saja diubah.');
             out(['ok' => true]);
         }
         if ($m === 'POST' && $sub === 'pin' && $act === 'forgot') { // Lupa PIN: wajib buktikan pemilik akun dengan password akun
             $tu = (int)($in['user_id'] ?? 0);
-            if (!$dev->profile($dkey, $tu)) throw new ApiException('Pengguna tidak ditemukan di tablet ini', 404);
+            if (!$canUse($tu, $u0)) throw new ApiException('Pengguna tidak ditemukan di perangkat ini', 404);
             $auth->verifyPassword($tu, (string)($in['password'] ?? ''), $ip, $ua);
             $_SESSION['reset'] = ['u' => $tu, 't' => time()];
             out(['ok' => true]);
@@ -139,35 +162,66 @@ try {
         if ($m === 'POST' && $sub === 'pin' && $act === 'reset') { // buat PIN baru setelah verifikasi password (berlaku 5 menit)
             $rs = $_SESSION['reset'] ?? null;
             if (!$rs || time() - (int)$rs['t'] > 300) throw new ApiException('Verifikasi password diperlukan lagi', 403);
-            $p = $pinRule($in, 'pin', 'pin2');
-            $dev->save($dkey, (int)$rs['u'], password_hash($p, PASSWORD_DEFAULT));
-            $notif->add((int)$rs['u'], 'account', 'PIN tablet direset', 'PIN kunci layar akun Anda di tablet ini dibuat ulang lewat "Lupa PIN".');
-            $unlockAs((int)$rs['u']);
+            $tu = (int)$rs['u'];
+            $users->setPin($tu, password_hash($pinRule($in, 'pin', 'pin2'), PASSWORD_DEFAULT));
+            $dev->remember($dkey, $tu);
+            $notif->add($tu, 'account', 'PIN tablet direset', 'PIN kunci layar akun Anda dibuat ulang lewat "Lupa PIN".');
+            $unlockAs($tu);
             out(['ok' => true]);
         }
+        if ($m === 'POST' && $sub === 'profile' && $act === 'hide') { // bersihkan layar PIN: sembunyikan kartu akun (akun asli tetap ada; login ulang memunculkannya lagi)
+            $tu = (int)($in['user_id'] ?? 0);
+            if ($unl && $u0 === $tu) throw new ApiException('Akun ini sedang dipakai', 409);
+            if (!$dev->hide($dkey, $tu)) throw new ApiException('Pengguna tidak ditemukan di tablet ini', 404);
+            out(['ok' => true, 'profiles' => $dev->profiles($dkey)]);
+        }
         if ($m === 'POST' && $sub === 'lock') {
-            $_SESSION['unlocked'] = '';
+            $relock();
             out(['ok' => true]);
         }
         throw new ApiException('Endpoint tidak ditemukan', 404);
     }
-    if (!$unl) throw new ApiException('Tablet terkunci', 423);
+    // Daftar/login/logout boleh dari landing page; PIN tetap wajib untuk membuka tablet.
     if ($r === 'POST auth/register') out(['user' => $auth->register($in)], 201);
     if ($r === 'POST auth/login') {
         $lu = $auth->login((string)($in['login'] ?? ''), (string)($in['password'] ?? ''), $ip, $ua);
-        $lid = (int)$lu['id'];
-        if (!empty($_SESSION['pending'])) {
-            $dev->save($dkey, $lid, $_SESSION['pending']);
-            unset($_SESSION['pending']);
-        } // PIN yang dibuat tadi jadi PIN akun ini
-        elseif ($dev->profile($dkey, $lid)) $dev->touch($dkey, $lid);
+        $relock(); // login password -> tetap WAJIB PIN untuk membuka tablet
         out(['user' => $lu, 'csrf' => $_SESSION['csrf']]);
+    }
+    if ($r === 'POST auth/quick') {
+        $lu = $auth->quick($in, $dkey, $ip, $ua);
+        $relock();
+        out(['user' => $lu, 'csrf' => $_SESSION['csrf']]);
+    }
+    if ($r === 'GET reviews') {
+        $sum = $db->query('SELECT COUNT(*) total, COALESCE(ROUND(AVG(rating),1),0) average FROM site_reviews')->fetch();
+        $list = $db->query('SELECT name,rating,comment,created_at FROM site_reviews ORDER BY id DESC LIMIT 30')->fetchAll();
+        out(['summary' => $sum, 'reviews' => $list, 'csrf' => $_SESSION['csrf']]);
+    }
+    if ($r === 'POST reviews') {
+        $st = (int)($in['rating'] ?? 0);
+        $n = safe_text((string)($in['name'] ?? ''), 50, 'Nama');
+        if ($st < 1 || $st > 5) throw new ApiException('Pilih bintang 1 sampai 5', 422);
+        $c = safe_text((string)($in['comment'] ?? ''), 500, 'Komentar');
+        $h = hash('sha256', $ip);
+        $q = $db->prepare('SELECT COUNT(*) FROM site_reviews WHERE ip_hash=? AND created_at > NOW() - INTERVAL 10 MINUTE');
+        $q->execute([$h]);
+        if ($q->fetchColumn() >= 3) throw new ApiException('Terlalu sering. Coba lagi beberapa menit.', 429);
+        $db->prepare('INSERT INTO site_reviews(name,rating,comment,ip_hash) VALUES(?,?,?,?)')->execute([$n, $st, $c, $h]);
+        out(['ok' => true], 201);
     }
     if ($r === 'POST auth/logout') {
         unset($_SESSION['uid']);
+        $relock();
         session_regenerate_id(true);
         out(['ok' => true]);
     }
+    if ($r === 'GET auth/status') { // status login untuk landing page: tidak butuh tablet terbuka (auth/me butuh)
+        $su = (int)($_SESSION['uid'] ?? 0);
+        $su = $su ? $users->find($su) : null;
+        out(['logged_in' => (bool)$su, 'user' => $su ? $auth->publicUser($su) : null, 'unlocked' => $unl, 'csrf' => $_SESSION['csrf']]);
+    }
+    if (!$unl) throw new ApiException('Tablet terkunci', 423);
     $uid = $_SESSION['uid'] ?? null;
     if ($r === 'GET auth/me') out(['user' => $uid ? $auth->publicUser($users->find($uid)) : null, 'csrf' => $_SESSION['csrf'], 'settings' => $uid ? $users->settings($uid) : null]);
     if (!$uid) throw new ApiException('Silakan login terlebih dahulu', 401);
@@ -273,7 +327,13 @@ try {
     $cl = new CloudRepository($db);
     $eng = new AppEngineService($cl, $notif);
     $dc = new DevCenterService($cl, $eng);
-    $adm = (($users->find($uid)['role'] ?? '') === 'admin');
+    $me0 = $users->find($uid) ?: [];
+    $cc0 = is_file(__DIR__ . '/../config/cloud.php') ? (array)require __DIR__ . '/../config/cloud.php' : [];
+    if (($me0['role'] ?? '') !== 'admin' && in_array(strtolower((string)($me0['username'] ?? '')), array_map('strtolower', (array)($cc0['admin_usernames'] ?? [])), true)) {
+        $db->prepare("UPDATE users SET role='admin' WHERE id=?")->execute([$uid]);
+        $me0['role'] = 'admin';
+    }
+    $adm = (($me0['role'] ?? '') === 'admin');
     if ($s[0] === 'store') { // INFIRO Play Store: katalog, upload (HTML/PHP), update, ulasan, peluncuran, Developer Center
         if ($m === 'GET' && !isset($s[1])) out(['games' => $cl->catalog($uid, $adm), 'admin' => $adm]);
         if ($m === 'POST' && ($s[1] ?? '') === 'upload') {
@@ -486,11 +546,22 @@ try {
         if ($m === 'GET' && !$id) {
             $cat = $_GET['cat'] ?? null;
             if ($cat !== null && !in_array($cat, ['file', 'photo', 'music', 'video', 'media'], true)) throw new ApiException('Kategori tidak valid', 422);
-            out(['files' => $fr->list($uid, $cat), 'usage' => $fr->usage($uid), 'quota' => FileService::QUOTA]);
+            $rows = $fr->list($uid, $cat);
+            foreach ($rows as &$row) {
+                $row['missing'] = is_file($fs->path($uid, (string)$row['stored_name'])) ? 0 : 1;
+                unset($row['stored_name']);
+            }
+            unset($row);
+            out(['files' => $rows, 'usage' => $fr->usage($uid), 'quota' => FileService::QUOTA]);
         }
         if ($m === 'POST') out(['file' => $fs->upload($uid, $_FILES['file'] ?? null)], 201);
         $f = $id ? $fr->get($uid, $id) : null;
         $p = $f ? $fs->path($uid, $f['stored_name']) : '';
+        if ($m === 'DELETE' && $f) {
+            $fs->delete($uid, $f);
+            out(['ok' => true]);
+        } // hapus catatan walau file fisik sudah hilang (yatim)
+        if ($m === 'DELETE') out(['ok' => true]); // sudah terhapus: anggap berhasil (idempoten)
         if (!$f || !is_file($p)) throw new ApiException('File tidak ditemukan', 404);
         if ($m === 'GET') { // stream lewat PHP: folder storage tidak bisa diakses langsung
             $media = str_starts_with($f['mime_type'], 'image/') || str_starts_with($f['mime_type'], 'audio/') || str_starts_with($f['mime_type'], 'video/');

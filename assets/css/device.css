@@ -150,3 +150,17 @@ body[data-dev=phone] #recent{bottom:60px}
  .cmod{flex-direction:column;align-items:stretch;padding:0}#win .gcam .cmod button{width:100%}
  .cbar{flex-direction:column;gap:14px;padding:0}
 }
+
+/* ===== v34: layar kunci/PIN untuk bingkai tablet POTRET (HP & tablet kecil): tombol besar, teks jelas ===== */
+body.rot-port #lock{gap:14px;padding:0 24px}
+body.rot-port #lock .brand{font-size:44px}
+body.rot-port #lt{font-size:clamp(64px,14vw,120px)}
+body.rot-port #ld{font-size:26px}body.rot-port #lmsg{font-size:26px;line-height:1.35;text-align:center;max-width:92%}
+body.rot-port #dots{gap:18px;height:26px}body.rot-port #dots i{width:20px;height:20px}
+body.rot-port #pad{grid-template-columns:repeat(3,clamp(72px,min(15vw,10vh),128px));gap:clamp(12px,2.4vw,24px)}
+body.rot-port #pad button{height:clamp(64px,min(12vw,8.5vh),104px);font-size:clamp(28px,5vw,44px);border-radius:60px}
+body.rot-port #lx button,body.rot-port #lpick button{font-size:22px;min-height:52px}
+body.rot-port #lx{display:flex;flex-direction:column;gap:6px;align-items:center}
+body.rot-port #lock small{font-size:20px}
+body.rot-port #lpick{max-width:94%;flex-wrap:wrap;justify-content:center}
+body.rot-port #lfg input{font-size:24px;padding:16px}

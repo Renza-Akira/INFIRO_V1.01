@@ -2,11 +2,11 @@
 (() => {
 'use strict';
 const FILT = {normal: ['Normal', ''], vivid: ['Cerah', 'saturate(1.5) contrast(1.1)'], mono: ['Mono', 'grayscale(1) contrast(1.1)'], sepia: ['Sepia', 'sepia(.85)'], cool: ['Dingin', 'hue-rotate(-18deg) saturate(1.15) brightness(1.03)'], warm: ['Hangat', 'sepia(.3) saturate(1.3) hue-rotate(-8deg)'], vintage: ['Vintage', 'sepia(.45) contrast(.9) brightness(1.08) saturate(.85)'], drama: ['Dramatis', 'contrast(1.35) saturate(1.1) brightness(.92)'], fade: ['Pudar', 'contrast(.85) brightness(1.12) saturate(.8)'], noir: ['Noir', 'grayscale(1) contrast(1.5) brightness(.9)']};
-const ASP = {'1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9, 'Penuh': 0}, ISO = [100, 200, 400, 800, 1600, 3200], TIM = [0, 3, 5, 7, 10], FL = ['off', 'auto', 'on'];
+const ASP = {'Penuh': 0, '4:3': 4 / 3, '16:9': 16 / 9, '1:1': 1}, ISO = [100, 200, 400, 800, 1600, 3200], TIM = [0, 3, 5, 7, 10], FL = ['off', 'auto', 'on'];
 const FLN = {off: 'Mati', auto: 'Auto', on: 'Nyala'};
-let S = {flash: 'off', hdr: false, timer: 0, asp: '4:3', filt: 'normal', mode: 'foto', iso: 100, ev: 0, grid: false, mirror: true};
-try { Object.assign(S, JSON.parse(localStorage.getItem('gt_cam') || '{}')); } catch (e) {}
-const save = () => { try { localStorage.setItem('gt_cam', JSON.stringify(S)); } catch (e) {} };
+let S = {flash: 'off', hdr: false, timer: 0, asp: 'Penuh', filt: 'normal', mode: 'foto', iso: 100, ev: 0, grid: false, mirror: true};
+try { Object.assign(S, JSON.parse(localStorage.getItem('gt_cam2') || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('gt_cam2', JSON.stringify(S)); } catch (e) {} };
 
 async function mount(el, deps) {
   let stream = null, facing = 'user', thumb = '', busy = false, cdT = 0, torchOn = false;
@@ -29,7 +29,7 @@ async function mount(el, deps) {
     return `brightness(${b.toFixed(2)}) contrast(${c.toFixed(2)}) saturate(${s.toFixed(2)}) ${FILT[S.filt][1]}`;
   };
   const ratio = () => { const st = $('.cstage'), W = st.clientWidth, H = st.clientHeight; let r = ASP[S.asp] || (W / H || 1.33); if (H > W && r > 1) r = 1 / r; return r; };
-  const fit = () => { const st = $('.cstage'), W = st.clientWidth - 16, H = st.clientHeight - 16; if (W < 20 || H < 20) return; const r = ratio(); let w = W, h = w / r; if (h > H) { h = H; w = h * r; } const vw = $('#cvw'); vw.style.width = Math.floor(w) + 'px'; vw.style.height = Math.floor(h) + 'px'; };
+  const fit = () => { const st = $('.cstage'), W = st.clientWidth - (S.asp === 'Penuh' ? 0 : 16), H = st.clientHeight - (S.asp === 'Penuh' ? 0 : 16); if (W < 20 || H < 20) return; const r = ratio(); let w = W, h = w / r; if (h > H) { h = H; w = h * r; } const vw = $('#cvw'); vw.style.width = Math.floor(w) + 'px'; vw.style.height = Math.floor(h) + 'px'; };
   const ui = () => {
     v.style.filter = filt(); v.style.transform = facing === 'user' && S.mirror ? 'scaleX(-1)' : 'none'; $('#cvw').classList.toggle('po', S.mode === 'potret'); $('#cvw').classList.toggle('gr', S.grid);
     $('#cfl').textContent = '⚡ ' + FLN[S.flash]; $('#cfl').classList.toggle('on', S.flash !== 'off'); $('#chd').classList.toggle('on', S.hdr); $('#chdr2').classList.toggle('on', S.hdr);
@@ -76,7 +76,7 @@ async function mount(el, deps) {
       else if (id === 'cst') $('#csh').classList.add('on'); else if (id === 'csx') $('#csh').classList.remove('on');
       else if (id === 'ctp') $('#cflt').hidden = !$('#cflt').hidden;
       else if (id === 'cgr') S.grid = !S.grid; else if (id === 'cmi') S.mirror = !S.mirror;
-      else if (id === 'crs') S = Object.assign(S, {flash: 'off', hdr: false, timer: 0, asp: '4:3', filt: 'normal', mode: 'foto', iso: 100, ev: 0, grid: false, mirror: true});
+      else if (id === 'crs') S = Object.assign(S, {flash: 'off', hdr: false, timer: 0, asp: 'Penuh', filt: 'normal', mode: 'foto', iso: 100, ev: 0, grid: false, mirror: true});
       else if (id === 'cth') deps.gallery(); else if (id === 'cfp') { await start(facing === 'user' ? 'environment' : 'user').catch(() => { deps.toast('Kamera lain tidak tersedia', 1); return start(facing); }); }
       else if (d.m) S.mode = d.m; else if (d.f) S.filt = d.f;
       else if (d.v !== undefined) { const g = t.parentElement.dataset.g; S[g] = g === 'timer' ? +d.v : d.v; }
