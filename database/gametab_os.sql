@@ -554,8 +554,8 @@ CREATE TABLE `users` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` (`id`, `username`, `email`, `password_hash`, `display_name`, `role`, `created_at`, `last_login_at`, `avatar_ver`) VALUES (1,'admin_demo','admin@infiro.test','$2y$10$bAPO4C926cEMVt/8cDpJFOoXxubOLT34xtFL5cvv5tAwUWg998Rz2','Admin Demo','admin','2026-12-15 06:19:39',NULL,0);
-INSERT INTO `users` (`id`, `username`, `email`, `password_hash`, `display_name`, `role`, `created_at`, `last_login_at`, `avatar_ver`) VALUES (2,'user_demo','user@infiro.test','$2y$10$LyCLs.yYQHo1J/G./Jxy1ubrU3VSVzmvzsv7/wtlJOog40LFSdq1m','User Demo','user','2026-12-15 06:19:39',NULL,0);
+INSERT INTO `users` (`id`, `username`, `email`, `password_hash`, `display_name`, `role`, `created_at`, `last_login_at`, `avatar_ver`) VALUES (1,'admin_demo','admin@infiro.test','$2y$10$Qac3DJc4la/lqdeSWmmXGOGOzd8ohI1Vx/w4q/gTKLhzqfJ9jq3Je','Admin Demo','admin','2026-12-15 06:19:39',NULL,0);
+INSERT INTO `users` (`id`, `username`, `email`, `password_hash`, `display_name`, `role`, `created_at`, `last_login_at`, `avatar_ver`) VALUES (2,'user_demo','user@infiro.test','$2y$10$y94zU4jC6s8xikOxVZdVX.ZY/x7aXVI58rh1GZ68Wr5QYlzVpmk2O','User Demo','user','2026-12-15 06:19:39',NULL,0);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 

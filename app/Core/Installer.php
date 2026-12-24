@@ -7,7 +7,7 @@ use PDO;
 /** Memasang/menyesuaikan skema otomatis (aman diulang) agar pengguna tidak perlu impor SQL manual. */
 final class Installer
 {
-    const VERSION = 23;
+    const VERSION = 25;
     public static function ensure(PDO $db): void
     {
         if (($_SESSION['schema_v'] ?? 0) >= self::VERSION) return;
@@ -64,10 +64,30 @@ final class Installer
             // v22: ulasan pengunjung & akun cepat tanpa password
             $db->exec('CREATE TABLE IF NOT EXISTS site_reviews(id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(50) NOT NULL, rating TINYINT UNSIGNED NOT NULL, comment VARCHAR(500) NOT NULL, ip_hash CHAR(64) NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
             $db->exec('CREATE TABLE IF NOT EXISTS social_accounts(user_id INT UNSIGNED PRIMARY KEY, provider VARCHAR(10) NOT NULL, device_key CHAR(64) NOT NULL, has_password TINYINT UNSIGNED NOT NULL DEFAULT 0, FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB');
+            self::seedDemo($db); // v24: akun dummy untuk penilaian selalu tersedia
             $db->exec('CREATE TABLE IF NOT EXISTS schema_meta(version INT NOT NULL)');
             $db->exec('DELETE FROM schema_meta');
             $db->exec('INSERT INTO schema_meta(version) VALUES (' . self::VERSION . ')');
         }
         $_SESSION['schema_v'] = self::VERSION;
+    }
+    /** Akun dummy user untuk penilaian, plus penguncian admin_demo lama. Hanya jalan saat versi skema naik. */
+    private static function seedDemo(PDO $db): void
+    {
+        // admin_demo yang masih memakai password yang pernah dipublikasikan dikunci dengan password & PIN acak
+        $q = $db->query("SELECT id, password_hash FROM users WHERE username='admin_demo'")->fetch(PDO::FETCH_ASSOC);
+        if ($q && (password_verify('admin123', $q['password_hash']) || password_verify('Admin#Demo2026', $q['password_hash']))) {
+            $db->prepare('UPDATE users SET password_hash=?, pin_hash=? WHERE id=?')->execute([password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT), password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT), $q['id']]);
+        }
+        $hash = password_hash('user1234', PASSWORD_DEFAULT);
+        $pin = password_hash('1234', PASSWORD_DEFAULT);
+        $id = (int)$db->query("SELECT id FROM users WHERE username='user_demo'")->fetchColumn();
+        if ($id) {
+            $db->prepare("UPDATE users SET password_hash=?, role='user', pin_hash=?, pin_fails=0, pin_locked_until=NULL WHERE id=?")->execute([$hash, $pin, $id]);
+            return;
+        }
+        if ($db->query("SELECT 1 FROM users WHERE email='user@infiro.test'")->fetchColumn()) return; // email sudah dipakai akun lain
+        $db->prepare("INSERT INTO users(username,email,password_hash,display_name,pin_hash) VALUES('user_demo','user@infiro.test',?,'User Demo',?)")->execute([$hash, $pin]);
+        $db->prepare('INSERT INTO user_settings(user_id) VALUES(?)')->execute([(int)$db->lastInsertId()]);
     }
 }

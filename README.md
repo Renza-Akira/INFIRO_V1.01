@@ -31,14 +31,18 @@ database/            gametab_os.sql (database lengkap + data dummy)
 > Mode debug nonaktif secara default (`config/cloud.php` → `'debug' => false`).
 
 ## Akun dummy (untuk penilaian)
-| Role  | Username / Email | Password |
-|-------|------------------|----------|
-| Admin | `admin_demo` / `admin@infiro.test` | `Admin#Demo2026` |
-| User  | `user_demo` / `user@infiro.test`   | `User#Demo2026`  |
+| Role | Username    | Email              | Password   | PIN tablet |
+|------|-------------|--------------------|------------|------------|
+| User | `user_demo` | `user@infiro.test` | `user1234` | `1234`     |
 
-Cara masuk: buka website → saat pertama kali di perangkat/browser baru, **buat PIN kunci layar sendiri** (4–6 angka, bebas, mis. `1234`) → pilih **Login** → isi username atau email dan password di atas.
+Cara masuk: buka website → **Login** → isi username (atau email) dan password → masukkan PIN tablet `1234`.
 
-Akun-akun ini hanya akun dummy aplikasi, bukan akses ke hosting/database.
+> **🔒 Catatan keamanan untuk Bapak/Ibu Dosen**
+> Akun **admin sengaja tidak dicantumkan**. Repository dan website ini dapat diakses publik, sedangkan admin berwenang menyetujui aplikasi PHP unggahan yang kemudian dijalankan di server. Jika password admin dipublikasikan, pihak yang tidak bertanggung jawab dapat menyalahgunakannya. Fitur admin dapat didemonstrasikan langsung oleh pengembang atas permintaan.
+
+Catatan penggunaan:
+- Akun dummy dipakai bersama. Untuk mencoba fitur ganti password atau ganti PIN, silakan **Daftar** akun baru.
+- Salah password 5 kali membuat login dari IP tersebut dikunci sampai 15 menit.
 
 ## Hak akses per role
 - **User**: seluruh aplikasi tablet (catatan, kalender, file, galeri, musik/video, kamera), Play Store, bermain game, save, achievement, leaderboard, Game Studio, mengunggah game/aplikasi untuk ditinjau.

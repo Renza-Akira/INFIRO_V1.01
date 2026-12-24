@@ -4,122 +4,709 @@
    ============================================================ */
 
 /* ---------- 1. Aplikasi layar penuh (mengisi seluruh layar perangkat; bilah navigasi di bawah) ---------- */
-#ui.appfull #win{inset:0;padding-bottom:48px;box-sizing:border-box;border-radius:0;border:0;z-index:25;animation:none;box-shadow:none;backdrop-filter:none}
-#ui.appfull #recent{bottom:56px;z-index:27}
-#ui.appfull:not(.gamemode) #gnav{background:var(--nb);box-shadow:0 -6px 14px -8px var(--nd);z-index:26}
-#ui.appfull:not(.gamemode) #gnav button{background:var(--nb);box-shadow:4px 4px 8px var(--nd),-4px -4px 8px var(--nl);border:0}
-#ui.appfull:not(.gamemode) #gnav button:active{box-shadow:inset 3px 3px 6px var(--nd),inset -3px -3px 6px var(--nl)}
-#ui.appfull:not(.gamemode) #gnav svg{stroke:var(--nt)}
-#ui.appfull:not(.gamemode) #gnav .gx{border-left-color:var(--nd)}
-#ui.appfull:not(.gamemode) .wh{flex:none}
+#ui.appfull #win {
+  inset: 0;
+  padding-bottom: 48px;
+  box-sizing: border-box;
+  border-radius: 0;
+  border: 0;
+  z-index: 25;
+  animation: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+#ui.appfull #recent {
+  bottom: 56px;
+  z-index: 27;
+}
+#ui.appfull:not(.gamemode) #gnav {
+  background: var(--nb);
+  box-shadow: 0 -6px 14px -8px var(--nd);
+  z-index: 26;
+}
+#ui.appfull:not(.gamemode) #gnav button {
+  background: var(--nb);
+  box-shadow:
+    4px 4px 8px var(--nd),
+    -4px -4px 8px var(--nl);
+  border: 0;
+}
+#ui.appfull:not(.gamemode) #gnav button:active {
+  box-shadow:
+    inset 3px 3px 6px var(--nd),
+    inset -3px -3px 6px var(--nl);
+}
+#ui.appfull:not(.gamemode) #gnav svg {
+  stroke: var(--nt);
+}
+#ui.appfull:not(.gamemode) #gnav .gx {
+  border-left-color: var(--nd);
+}
+#ui.appfull:not(.gamemode) .wh {
+  flex: none;
+}
 
 /* ---------- 2. Neumorphism untuk isi semua aplikasi (kamera & game/iframe tetap gelap) ---------- */
-#win:not(:has(iframe)):not(:has(.gcam)){background:var(--nb);color:var(--nt)}
-#win:not(:has(iframe)):not(:has(.gcam)) .wh{align-items:center;padding:10px 18px;background:var(--nb);border-bottom:0;color:var(--nt);box-shadow:0 8px 14px -10px var(--nd)}
-#win:not(:has(iframe)):not(:has(.gcam)) .wh b{font-size:18px;color:var(--nt);letter-spacing:.02em}
-#win:not(:has(iframe)):not(:has(.gcam)) .wh span{display:flex;gap:12px}
-#win:not(:has(iframe)):not(:has(.gcam)) .wh button{width:42px;height:42px;padding:0;border:0;border-radius:14px;background:var(--nb);color:var(--nt);font-size:20px;line-height:1;box-shadow:5px 5px 10px var(--nd),-5px -5px 10px var(--nl);cursor:pointer}
-#win:not(:has(iframe)):not(:has(.gcam)) .wh button:active{box-shadow:inset 3px 3px 6px var(--nd),inset -3px -3px 6px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) .wh #wx{color:#e11d48}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb{padding:20px 22px;color:var(--nt)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(small,.sm,.empty,.ccl){color:var(--ns);opacity:1}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(h1,h2,h3,h4){color:var(--nt)}
+#win:not(:has(iframe)):not(:has(.gcam)) {
+  background: var(--nb);
+  color: var(--nt);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) .wh {
+  align-items: center;
+  padding: 10px 18px;
+  background: var(--nb);
+  border-bottom: 0;
+  color: var(--nt);
+  box-shadow: 0 8px 14px -10px var(--nd);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) .wh b {
+  font-size: 18px;
+  color: var(--nt);
+  letter-spacing: 0.02em;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) .wh span {
+  display: flex;
+  gap: 12px;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) .wh button {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--nb);
+  color: var(--nt);
+  font-size: 20px;
+  line-height: 1;
+  box-shadow:
+    5px 5px 10px var(--nd),
+    -5px -5px 10px var(--nl);
+  cursor: pointer;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) .wh button:active {
+  box-shadow:
+    inset 3px 3px 6px var(--nd),
+    inset -3px -3px 6px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) .wh #wx {
+  color: #e11d48;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb {
+  padding: 20px 22px;
+  color: var(--nt);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(small, .sm, .empty, .ccl) {
+  color: var(--ns);
+  opacity: 1;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(h1, h2, h3, h4) {
+  color: var(--nt);
+}
 
 /* tombol */
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(button,a.dl,.nup){border:0;border-radius:16px;padding:10px 18px;background:var(--nb);color:var(--nt);font-weight:600;cursor:pointer;text-decoration:none;box-shadow:6px 6px 12px var(--nd),-6px -6px 12px var(--nl);transition:box-shadow .15s}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(button,a.dl,.nup):active{box-shadow:inset 4px 4px 8px var(--nd),inset -4px -4px 8px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(.pri,.go){background:linear-gradient(145deg,#7a6bff,#5b4cf0);color:#fff}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .go2,#win:not(:has(iframe)):not(:has(.gcam)) #wb button[data-get]{background:linear-gradient(145deg,#34d399,#16a34a);color:#fff}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(button[data-del],button[data-reset],button[data-vd],button[data-dl],button[data-rm],#sdel,#nd,#gd,#cs){background:var(--nb);color:#e11d48}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(button[data-un],button[data-cancel]){background:var(--nb);color:#d97706}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(.pri,.go,.go2):active{box-shadow:inset 4px 4px 8px #0003,inset -4px -4px 8px #fff3}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(button, a.dl, .nup) {
+  border: 0;
+  border-radius: 16px;
+  padding: 10px 18px;
+  background: var(--nb);
+  color: var(--nt);
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow:
+    6px 6px 12px var(--nd),
+    -6px -6px 12px var(--nl);
+  transition: box-shadow 0.15s;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(button, a.dl, .nup):active {
+  box-shadow:
+    inset 4px 4px 8px var(--nd),
+    inset -4px -4px 8px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(.pri, .go) {
+  background: linear-gradient(145deg, #7a6bff, #5b4cf0);
+  color: #fff;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .go2,
+#win:not(:has(iframe)):not(:has(.gcam)) #wb button[data-get] {
+  background: linear-gradient(145deg, #34d399, #16a34a);
+  color: #fff;
+}
+#win:not(:has(iframe)):not(:has(.gcam))
+  #wb
+  :is(
+    button[data-del],
+    button[data-reset],
+    button[data-vd],
+    button[data-dl],
+    button[data-rm],
+    #sdel,
+    #nd,
+    #gd,
+    #cs
+  ) {
+  background: var(--nb);
+  color: #e11d48;
+}
+#win:not(:has(iframe)):not(:has(.gcam))
+  #wb
+  :is(button[data-un], button[data-cancel]) {
+  background: var(--nb);
+  color: #d97706;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(.pri, .go, .go2):active {
+  box-shadow:
+    inset 4px 4px 8px #0003,
+    inset -4px -4px 8px #fff3;
+}
 
 /* kolom isian: cekung */
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select){width:100%;box-sizing:border-box;border:0;border-radius:16px;padding:12px 16px;margin:6px 0;background:var(--nb);color:var(--nt);outline:none;box-shadow:inset 5px 5px 10px var(--nd),inset -5px -5px 10px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(input,textarea,select):focus{box-shadow:inset 5px 5px 10px var(--nd),inset -5px -5px 10px var(--nl),0 0 0 2px #6d5dfc66}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb ::placeholder{color:#97a0b8}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb input[type=file]{color:var(--ns);font-size:13px;margin:6px 0}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb input[type=file]::file-selector-button{border:0;border-radius:14px;padding:9px 16px;margin-right:12px;background:var(--nb);color:var(--na);font-weight:700;cursor:pointer;box-shadow:5px 5px 10px var(--nd),-5px -5px 10px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb input[type=range]{-webkit-appearance:none;appearance:none;height:12px;border-radius:8px;background:var(--nb);padding:0;box-shadow:inset 3px 3px 6px var(--nd),inset -3px -3px 6px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:linear-gradient(145deg,#7a6bff,#5b4cf0);border:0;box-shadow:3px 3px 6px var(--nd),-2px -2px 5px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#6d5dfc;border:0;box-shadow:3px 3px 6px var(--nd)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb input[type=checkbox]{accent-color:var(--na)}
+#win:not(:has(iframe)):not(:has(.gcam))
+  #wb
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+        [type="file"]
+      ),
+    textarea,
+    select
+  ) {
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin: 6px 0;
+  background: var(--nb);
+  color: var(--nt);
+  outline: none;
+  box-shadow:
+    inset 5px 5px 10px var(--nd),
+    inset -5px -5px 10px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(input, textarea, select):focus {
+  box-shadow:
+    inset 5px 5px 10px var(--nd),
+    inset -5px -5px 10px var(--nl),
+    0 0 0 2px #6d5dfc66;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb ::placeholder {
+  color: #97a0b8;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb input[type="file"] {
+  color: var(--ns);
+  font-size: 13px;
+  margin: 6px 0;
+}
+#win:not(:has(iframe)):not(:has(.gcam))
+  #wb
+  input[type="file"]::file-selector-button {
+  border: 0;
+  border-radius: 14px;
+  padding: 9px 16px;
+  margin-right: 12px;
+  background: var(--nb);
+  color: var(--na);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow:
+    5px 5px 10px var(--nd),
+    -5px -5px 10px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 12px;
+  border-radius: 8px;
+  background: var(--nb);
+  padding: 0;
+  box-shadow:
+    inset 3px 3px 6px var(--nd),
+    inset -3px -3px 6px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam))
+  #wb
+  input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #7a6bff, #5b4cf0);
+  border: 0;
+  box-shadow:
+    3px 3px 6px var(--nd),
+    -2px -2px 5px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam))
+  #wb
+  input[type="range"]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #6d5dfc;
+  border: 0;
+  box-shadow: 3px 3px 6px var(--nd);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb input[type="checkbox"] {
+  accent-color: var(--na);
+}
 
 /* kartu / daftar / sel: menonjol */
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(.nt,.gcard,.vc,.calc div,#ml li,.cd,.card,.fi,.fr,.row,li.f,.nfile){background:var(--nb)!important;color:var(--nt);border:0!important;border-radius:18px;box-shadow:6px 6px 12px var(--nd),-6px -6px 12px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(.nt,#ml li){padding:14px 16px}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .nt.unread{box-shadow:6px 6px 12px var(--nd),-6px -6px 12px var(--nl),inset 4px 0 0 var(--na)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb #ml{display:flex;flex-direction:column;gap:12px;padding:6px 4px}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb #ml li{margin:0}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb #ml li.now{color:var(--na);font-weight:700;box-shadow:inset 5px 5px 10px var(--nd),inset -5px -5px 10px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .mp{max-width:none;padding:22px;border-radius:26px;background:var(--nb);box-shadow:inset 6px 6px 12px var(--nd),inset -6px -6px 12px var(--nl);margin:6px 0 18px;gap:14px;text-align:center}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .mp #mt{font-size:20px;color:var(--na)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .mp>div{display:flex;gap:16px;justify-content:center}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .mp #mpl{width:68px;height:68px;border-radius:50%;font-size:24px;padding:0}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(.gal img,.gal .th,.gal .th video,.vgrid .vc){border-radius:18px;box-shadow:6px 6px 12px var(--nd),-6px -6px 12px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .calc{max-width:420px}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .calc div{font-size:34px;text-align:right;padding:18px;box-shadow:inset 6px 6px 12px var(--nd),inset -6px -6px 12px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .calc button{padding:18px 0;font-size:20px}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .ch{background:var(--nb);color:var(--nt);box-shadow:6px 6px 12px var(--nd),-6px -6px 12px var(--nl);border-radius:18px;padding:10px 16px}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .cd.today{color:#fff!important;background:linear-gradient(145deg,#7a6bff,#5b4cf0)!important}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .cd.sel{outline:0;box-shadow:inset 4px 4px 8px var(--nd),inset -4px -4px 8px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(.tabs,.devpick,.wps,.gb){gap:12px}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb button[aria-pressed=true],#win:not(:has(iframe)):not(:has(.gcam)) #wb .wp.sel{color:var(--na);box-shadow:inset 4px 4px 8px var(--nd),inset -4px -4px 8px var(--nl);outline:0}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb .wp{border:0;border-radius:14px;box-shadow:4px 4px 8px var(--nd),-4px -4px 8px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb table{border-collapse:separate;border-spacing:0 10px;width:100%;color:var(--nt)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(th,td){padding:10px 14px;text-align:left}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb td{background:var(--nb);box-shadow:3px 3px 6px var(--nd),-3px -3px 6px var(--nl)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb td:first-child{border-radius:14px 0 0 14px}#win:not(:has(iframe)):not(:has(.gcam)) #wb td:last-child{border-radius:0 14px 14px 0}
+#win:not(:has(iframe)):not(:has(.gcam))
+  #wb
+  :is(
+    .nt,
+    .gcard,
+    .vc,
+    .calc div,
+    #ml li,
+    .cd,
+    .card,
+    .fi,
+    .fr,
+    .row,
+    li.f,
+    .nfile
+  ) {
+  background: var(--nb) !important;
+  color: var(--nt);
+  border: 0 !important;
+  border-radius: 18px;
+  box-shadow:
+    6px 6px 12px var(--nd),
+    -6px -6px 12px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(.nt, #ml li) {
+  padding: 14px 16px;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .nt.unread {
+  box-shadow:
+    6px 6px 12px var(--nd),
+    -6px -6px 12px var(--nl),
+    inset 4px 0 0 var(--na);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb #ml {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 4px;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb #ml li {
+  margin: 0;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb #ml li.now {
+  color: var(--na);
+  font-weight: 700;
+  box-shadow:
+    inset 5px 5px 10px var(--nd),
+    inset -5px -5px 10px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .mp {
+  max-width: none;
+  padding: 22px;
+  border-radius: 26px;
+  background: var(--nb);
+  box-shadow:
+    inset 6px 6px 12px var(--nd),
+    inset -6px -6px 12px var(--nl);
+  margin: 6px 0 18px;
+  gap: 14px;
+  text-align: center;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .mp #mt {
+  font-size: 20px;
+  color: var(--na);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .mp > div {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .mp #mpl {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  font-size: 24px;
+  padding: 0;
+}
+#win:not(:has(iframe)):not(:has(.gcam))
+  #wb
+  :is(.gal img, .gal .th, .gal .th video, .vgrid .vc) {
+  border-radius: 18px;
+  box-shadow:
+    6px 6px 12px var(--nd),
+    -6px -6px 12px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .calc {
+  max-width: 420px;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .calc div {
+  font-size: 34px;
+  text-align: right;
+  padding: 18px;
+  box-shadow:
+    inset 6px 6px 12px var(--nd),
+    inset -6px -6px 12px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .calc button {
+  padding: 18px 0;
+  font-size: 20px;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .ch {
+  background: var(--nb);
+  color: var(--nt);
+  box-shadow:
+    6px 6px 12px var(--nd),
+    -6px -6px 12px var(--nl);
+  border-radius: 18px;
+  padding: 10px 16px;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .cd.today {
+  color: #fff !important;
+  background: linear-gradient(145deg, #7a6bff, #5b4cf0) !important;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .cd.sel {
+  outline: 0;
+  box-shadow:
+    inset 4px 4px 8px var(--nd),
+    inset -4px -4px 8px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(.tabs, .devpick, .wps, .gb) {
+  gap: 12px;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb button[aria-pressed="true"],
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .wp.sel {
+  color: var(--na);
+  box-shadow:
+    inset 4px 4px 8px var(--nd),
+    inset -4px -4px 8px var(--nl);
+  outline: 0;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb .wp {
+  border: 0;
+  border-radius: 14px;
+  box-shadow:
+    4px 4px 8px var(--nd),
+    -4px -4px 8px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb table {
+  border-collapse: separate;
+  border-spacing: 0 10px;
+  width: 100%;
+  color: var(--nt);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb :is(th, td) {
+  padding: 10px 14px;
+  text-align: left;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb td {
+  background: var(--nb);
+  box-shadow:
+    3px 3px 6px var(--nd),
+    -3px -3px 6px var(--nl);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb td:first-child {
+  border-radius: 14px 0 0 14px;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb td:last-child {
+  border-radius: 0 14px 14px 0;
+}
 
 /* scrollbar halus */
-#win:not(:has(iframe)):not(:has(.gcam)) #wb{scrollbar-width:thin;scrollbar-color:var(--nd) var(--nb)}
-#win:not(:has(iframe)):not(:has(.gcam)) #wb::-webkit-scrollbar{width:10px}#win:not(:has(iframe)):not(:has(.gcam)) #wb::-webkit-scrollbar-thumb{background:var(--nd);border-radius:8px}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb {
+  scrollbar-width: thin;
+  scrollbar-color: var(--nd) var(--nb);
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb::-webkit-scrollbar {
+  width: 10px;
+}
+#win:not(:has(iframe)):not(:has(.gcam)) #wb::-webkit-scrollbar-thumb {
+  background: var(--nd);
+  border-radius: 8px;
+}
 
 /* isi aplikasi memenuhi layar penuh: tidak perlu menggulir bila isi sedikit */
-#ui.appfull #wb{min-height:0}
-#ui.appfull #wb>*:first-child:not(.gcam){min-height:min-content}
-#ui.appfull #wb .vp video{max-height:calc(100% - 70px);height:auto}
-#ui.appfull #wb .gal{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
-#ui.appfull #wb .gal .th,#ui.appfull #wb .gal img,#ui.appfull #wb .gal .th video{width:100%;height:auto;aspect-ratio:1}
+#ui.appfull #wb {
+  min-height: 0;
+}
+#ui.appfull #wb > *:first-child:not(.gcam) {
+  min-height: min-content;
+}
+#ui.appfull #wb .vp video {
+  max-height: calc(100% - 70px);
+  height: auto;
+}
+#ui.appfull #wb .gal {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+#ui.appfull #wb .gal .th,
+#ui.appfull #wb .gal img,
+#ui.appfull #wb .gal .th video {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
 
 /* ---------- 3. Mini-player musik (tampil saat musik masih berbunyi di luar aplikasi Musik) ---------- */
-#mini{position:absolute;right:18px;bottom:104px;z-index:28;display:flex;align-items:center;gap:8px;max-width:min(92%,460px);padding:8px 10px;border-radius:22px;background:var(--nb);color:var(--nt);box-shadow:8px 8px 16px #0006,-4px -4px 12px #ffffff22,inset 0 0 0 1px #ffffff66}
-#mini[hidden]{display:none}
-#ui.appfull #mini{bottom:58px}
-#mini button{border:0;background:var(--nb);color:var(--nt);width:38px;height:38px;padding:0;border-radius:14px;font-size:15px;cursor:pointer;box-shadow:4px 4px 8px var(--nd),-4px -4px 8px var(--nl)}
-#mini button:active{box-shadow:inset 3px 3px 6px var(--nd),inset -3px -3px 6px var(--nl)}
-#mini #mmt{width:auto;flex:1;min-width:0;max-width:190px;padding:0 14px;text-align:left;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--na)}
-#mini #mmt::before{content:"♪ ";}
-#mini #mmx{color:#e11d48}
+#mini {
+  position: absolute;
+  right: 18px;
+  bottom: 104px;
+  z-index: 28;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(92%, 460px);
+  padding: 8px 10px;
+  border-radius: 22px;
+  background: var(--nb);
+  color: var(--nt);
+  box-shadow:
+    8px 8px 16px #0006,
+    -4px -4px 12px #ffffff22,
+    inset 0 0 0 1px #ffffff66;
+}
+#mini[hidden] {
+  display: none;
+}
+#ui.appfull #mini {
+  bottom: 58px;
+}
+#mini button {
+  border: 0;
+  background: var(--nb);
+  color: var(--nt);
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 14px;
+  font-size: 15px;
+  cursor: pointer;
+  box-shadow:
+    4px 4px 8px var(--nd),
+    -4px -4px 8px var(--nl);
+}
+#mini button:active {
+  box-shadow:
+    inset 3px 3px 6px var(--nd),
+    inset -3px -3px 6px var(--nl);
+}
+#mini #mmt {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  max-width: 190px;
+  padding: 0 14px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--na);
+}
+#mini #mmt::before {
+  content: "♪ ";
+}
+#mini #mmx {
+  color: #e11d48;
+}
 
 /* ---------- 4. Layar PIN: kartu akun + tombol "hapus dari layar" ---------- */
-#lpick .lpc{position:relative;flex:none;scroll-snap-align:center}
-#lpick .lpc>button[data-u]{width:clamp(84px,16vmin,112px)}
-#lpick .lpc .lpx{position:absolute;top:-8px;right:-8px;width:28px;height:28px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1;background:#e11d48;border:2px solid #fff;color:#fff;box-shadow:0 3px 8px #0008;opacity:.92}
-#lpick .lpc .lpx:hover,#lpick .lpc .lpx:focus-visible{opacity:1;transform:scale(1.12)}
-#lpick{padding-top:14px;padding-right:12px}
-#lhint{max-width:min(92%,520px);margin:4px 0 0;font-size:12px;line-height:1.5;text-align:center;color:#c7d2ff;opacity:.85}#lhint[hidden]{display:none}
-#lock.dim #lhint{opacity:0;pointer-events:none}
-#lcf{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:18px;background:rgba(5,8,22,.72);backdrop-filter:blur(6px)}#lcf[hidden]{display:none}
-#lcf .lcb{width:min(420px,100%);padding:26px 24px;border-radius:28px;background:var(--nb);color:var(--nt);text-align:left;box-shadow:12px 12px 26px #0008,-6px -6px 18px #ffffff1f}
-#lcf .lcb b{display:block;font-size:19px;color:var(--na);margin-bottom:10px}
-#lcf .lcb p{margin:0 0 20px;line-height:1.6;font-size:14px;color:var(--nt)}#lcf .lcb u{text-decoration:none;font-weight:700;color:#16a34a}
-#lcf .lca{display:flex;gap:14px;justify-content:flex-end;flex-wrap:wrap}
-#lcf .lca button{border:0;cursor:pointer;padding:11px 20px;border-radius:16px;background:var(--nb);color:var(--nt);font-weight:700;box-shadow:6px 6px 12px var(--nd),-6px -6px 12px var(--nl)}
-#lcf .lca button:active{box-shadow:inset 4px 4px 8px var(--nd),inset -4px -4px 8px var(--nl)}
-#lcf .lca .danger{background:linear-gradient(145deg,#fb7185,#e11d48);color:#fff}
+#lpick .lpc {
+  position: relative;
+  flex: none;
+  scroll-snap-align: center;
+}
+#lpick .lpc > button[data-u] {
+  width: clamp(84px, 16vmin, 112px);
+}
+#lpick .lpc .lpx {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  line-height: 1;
+  background: #e11d48;
+  border: 2px solid #fff;
+  color: #fff;
+  box-shadow: 0 3px 8px #0008;
+  opacity: 0.92;
+}
+#lpick .lpc .lpx:hover,
+#lpick .lpc .lpx:focus-visible {
+  opacity: 1;
+  transform: scale(1.12);
+}
+#lpick {
+  padding-top: 14px;
+  padding-right: 12px;
+}
+#lhint {
+  max-width: min(92%, 520px);
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  color: #c7d2ff;
+  opacity: 0.85;
+}
+#lhint[hidden] {
+  display: none;
+}
+#lock.dim #lhint {
+  opacity: 0;
+  pointer-events: none;
+}
+#lcf {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(5, 8, 22, 0.72);
+  backdrop-filter: blur(6px);
+}
+#lcf[hidden] {
+  display: none;
+}
+#lcf .lcb {
+  width: min(420px, 100%);
+  padding: 26px 24px;
+  border-radius: 28px;
+  background: var(--nb);
+  color: var(--nt);
+  text-align: left;
+  box-shadow:
+    12px 12px 26px #0008,
+    -6px -6px 18px #ffffff1f;
+}
+#lcf .lcb b {
+  display: block;
+  font-size: 19px;
+  color: var(--na);
+  margin-bottom: 10px;
+}
+#lcf .lcb p {
+  margin: 0 0 20px;
+  line-height: 1.6;
+  font-size: 14px;
+  color: var(--nt);
+}
+#lcf .lcb u {
+  text-decoration: none;
+  font-weight: 700;
+  color: #16a34a;
+}
+#lcf .lca {
+  display: flex;
+  gap: 14px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+#lcf .lca button {
+  border: 0;
+  cursor: pointer;
+  padding: 11px 20px;
+  border-radius: 16px;
+  background: var(--nb);
+  color: var(--nt);
+  font-weight: 700;
+  box-shadow:
+    6px 6px 12px var(--nd),
+    -6px -6px 12px var(--nl);
+}
+#lcf .lca button:active {
+  box-shadow:
+    inset 4px 4px 8px var(--nd),
+    inset -4px -4px 8px var(--nl);
+}
+#lcf .lca .danger {
+  background: linear-gradient(145deg, #fb7185, #e11d48);
+  color: #fff;
+}
 
 /* hari ini di Kalender: harus menang atas aturan kartu umum */
-#ui #win #wb button.cd.today{background:linear-gradient(145deg,#7a6bff,#5b4cf0)!important;color:#fff!important;box-shadow:6px 6px 12px var(--nd),-6px -6px 12px var(--nl)}
-#ui #win #wb button.cd.today small{color:#e0dcff}
+#ui #win #wb button.cd.today {
+  background: linear-gradient(145deg, #7a6bff, #5b4cf0) !important;
+  color: #fff !important;
+  box-shadow:
+    6px 6px 12px var(--nd),
+    -6px -6px 12px var(--nl);
+}
+#ui #win #wb button.cd.today small {
+  color: #e0dcff;
+}
 
 /* ---------- Kamera layar penuh: jendela OPAQUE di atas bilah status (tidak tembus / tertimpa logo & jam) ---------- */
-#ui.appfull #win:has(.gcam){background:#05070f;z-index:30;inset:0;padding-bottom:48px;box-sizing:border-box;color:#fff}
-#ui.appfull #win:has(.gcam) .wh{position:absolute;top:0;left:0;right:0;z-index:20;padding:6px 12px;background:linear-gradient(#05070fe6,transparent);border:0;color:#fff;pointer-events:none}
-#ui.appfull #win:has(.gcam) .wh>*{pointer-events:auto}
-#ui.appfull #win:has(.gcam) .wh b{font-size:14px;color:#fff;opacity:.85}
-#ui.appfull #win:has(.gcam) .wh button{width:34px;height:34px;padding:0;border-radius:50%;background:#ffffff1f;border:0;box-shadow:none;color:#fff;font-size:18px}
-#ui.appfull #win:has(.gcam) #wb{position:absolute;inset:0 0 48px 0;padding:0;flex:none}
-#ui.appfull #win:has(.gcam) .ctop{padding-top:44px}
-#ui.appfull #gnav{z-index:31}
-.gal .th.miss{display:grid;place-items:center;text-align:center;background:#3b1d1d;color:#fecaca;border-radius:14px;font-size:12px;line-height:1.3}.gal .th.miss i.mi{position:static;font-style:normal}
+#ui.appfull #win:has(.gcam) {
+  background: #05070f;
+  z-index: 30;
+  inset: 0;
+  padding-bottom: 48px;
+  box-sizing: border-box;
+  color: #fff;
+}
+#ui.appfull #win:has(.gcam) .wh {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  padding: 6px 12px;
+  background: linear-gradient(#05070fe6, transparent);
+  border: 0;
+  color: #fff;
+  pointer-events: none;
+}
+#ui.appfull #win:has(.gcam) .wh > * {
+  pointer-events: auto;
+}
+#ui.appfull #win:has(.gcam) .wh b {
+  font-size: 14px;
+  color: #fff;
+  opacity: 0.85;
+}
+#ui.appfull #win:has(.gcam) .wh button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: #ffffff1f;
+  border: 0;
+  box-shadow: none;
+  color: #fff;
+  font-size: 18px;
+}
+#ui.appfull #win:has(.gcam) #wb {
+  position: absolute;
+  inset: 0 0 48px 0;
+  padding: 0;
+  flex: none;
+}
+#ui.appfull #win:has(.gcam) .ctop {
+  padding-top: 44px;
+}
+#ui.appfull #gnav {
+  z-index: 31;
+}
+.gal .th.miss {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: #3b1d1d;
+  color: #fecaca;
+  border-radius: 14px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.gal .th.miss i.mi {
+  position: static;
+  font-style: normal;
+}

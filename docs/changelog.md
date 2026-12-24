@@ -130,3 +130,7 @@ Saat game dimainkan, jendela memenuhi layar tablet dengan bar navigasi (Recent, 
 - Alur: login/register di web -> Buka tablet -> (buat PIN pertama kali / masukkan PIN). Login/register bawaan tablet = cara ke-2 (register otomatis login). Tombol "Lewati PIN" dihapus.
 - Keamanan: tablet hanya terbuka bila PIN akun yang SAMA dengan akun login (`unlocked_uid`), logout/login akun lain selalu mengunci ulang; CSP + nonce di index.php/tablet.php, X-Frame-Options, nosniff, Referrer/Permissions-Policy, HSTS (HTTPS); sesi strict + maksimal 7 hari; nama/komentar menolak `<`/`>`, karakter kontrol & pengecoh arah; panjang password dibatasi; username admin/system dicadangkan; waktu respons login disamakan; API `no-store`; folder tools/bin ditutup.
 - Perbaikan: skrip viewport HP di tablet.php yang rusak (tag `<script>` ganda); pesan "Unexpected token '<'" (halaman keamanan hosting) ditangani + muat ulang otomatis sekali.
+
+## Perbaikan: ganti password & akun dummy (skema v24)
+- Ganti password selalu "Password saat ini salah": id input `pc` bentrok dengan elemen di `tablet.php`; diganti `pw0`.
+- Akun dummy user dibuat/disetel ulang otomatis oleh Installer. Admin tidak dipublikasikan; `admin_demo` yang masih memakai password lama yang publik dikunci (skema v25).
