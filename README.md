@@ -37,8 +37,9 @@ database/            gametab_os.sql (database lengkap + data dummy)
 
 Cara masuk: buka website → **Login** → isi username (atau email) dan password → masukkan PIN tablet `1234`.
 
-> **🔒 Catatan keamanan untuk Bapak/Ibu Dosen**
-> Akun **admin sengaja tidak dicantumkan**. Repository dan website ini dapat diakses publik, sedangkan admin berwenang menyetujui aplikasi PHP unggahan yang kemudian dijalankan di server. Jika password admin dipublikasikan, pihak yang tidak bertanggung jawab dapat menyalahgunakannya. Fitur admin dapat didemonstrasikan langsung oleh pengembang atas permintaan.
+> **Akun Admin**
+> Demi keamanan, kredensial admin tidak ditulis di repository publik ini.
+> Akun dummy admin diberikan kepada dosen penilai melalui pengumpulan BOC.
 
 Catatan penggunaan:
 - Akun dummy dipakai bersama. Untuk mencoba fitur ganti password atau ganti PIN, silakan **Daftar** akun baru.
